@@ -1,0 +1,4 @@
+/** Shown for an address that does not exist. */
+export default function NotFoundPage() {
+  return <h1 className="text-2xl font-semibold">Page not found</h1>
+}

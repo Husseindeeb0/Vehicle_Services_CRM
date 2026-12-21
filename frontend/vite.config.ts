@@ -1,0 +1,16 @@
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  server: {
+    // The browser calls this app's own address and Vite passes the request to Laravel,
+    // so the login cookie is same-site and no CORS is needed.
+    proxy: {
+      '/api': 'http://localhost:8000',
+      '/sanctum': 'http://localhost:8000',
+    },
+  },
+})
