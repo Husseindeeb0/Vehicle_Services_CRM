@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Features\Admins\Models\Admin;
+use App\Features\Auth\Models\Admin;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(StatusSeeder::class);
 
         Admin::factory()->create([
             'name' => 'Test Admin',

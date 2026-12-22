@@ -7,10 +7,31 @@ Feature-based: `app/Features/<Feature>/` holds Controllers, Requests, DTOs, Serv
 own `routes.php`. `routes/api.php` loads every feature's `routes.php`.
 Flow: route -> Form Request -> DTO -> Service -> Model -> Resource.
 Features with two models have one subfolder per model in Requests, DTOs and Resources.
+Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination).
 Everything else stays in Laravel's standard folders. Delete a folder's `.gitkeep` once it has a real file.
 
+## Comments (always, most of all in services)
+- Every service method has a short comment: what it does, and when it refuses.
+- Every important `if` says what it checks and why. The same for transactions, queries that are not obvious, and
+  each step of a longer method (numbered).
+- Simple words. Explain the reason, not the syntax; no comment on a line that is already clear.
+
+## Before and after every feature
+Read the `build-laravel-backend` skill again (the frontend: `build-frontend`), and check the result against it: security
+(SQL injection, XSS, CSRF, mass assignment, IDOR, rate limits, leaked data), N+1, pagination, comments, tests.
+Tell the user which points apply, how they are handled and what is still open.
+
+## Pagination (one for all features)
+- Every growing list uses `app/Shared/Pagination`. Never call `paginate()` or validate `page` inside a feature.
+  - `PaginationService->paginate($query)`: the feature's service adds filters and order, this returns the page.
+  - `PaginatedRequest`: `page` and `search`. A list with more filters extends it and adds `...parent::rules()`.
+- One page size for everything, 10: `PAGINATION_PER_PAGE` in `.env`. No page size per feature, none from the client.
+- The frontend uses the same endpoints in two ways: tables have page buttons; dropdowns load the next 10 while
+  scrolling and add them to the list, until `meta.current_page` equals `meta.last_page`.
+- Not paginated: `GET /statuses`, a short list.
+
 ## Features
-- Auth: login, logout, current admin. Admins: the admin account, no public registration.
+- Auth: the admin account, login, logout, current admin. No public registration.
 - Clients: clients, their vehicles, follow-up date. Never deleted, only hidden or blocked.
 - ServiceCatalog: services and optional sub-services.
 - Statuses: one table for clients, leads and deals, separated by a type.
@@ -19,12 +40,12 @@ Everything else stays in Laravel's standard folders. Delete a folder's `.gitkeep
 - Leads, Deals, Reminders.
 
 ## Tables (table: feature)
-admins: Admins. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
+admins: Auth. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
 loss_reasons: LossReasons. message_templates, whatsapp_messages: WhatsApp. leads: Leads. deals: Deals.
 reminders, admin_notifications: Reminders.
 Columns, foreign keys and indexes are in the migrations; models have fillable, casts and relationships.
 Enums: Statuses (StatusType, StatusKey), WhatsApp (MessagePurpose), Reminders (NotificationType).
-Login uses `Admins/Models/Admin` (Laravel's `User` is removed). `sessions.user_id` keeps its name: Laravel requires it.
+Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id` keeps its name: Laravel requires it.
 
 ## Decisions
 - A lead or deal is for one service; the vehicle is optional. Every deal comes from a lead.
@@ -33,10 +54,36 @@ Login uses `Admins/Models/Admin` (Laravel's `User` is removed). `sessions.user_i
 - WhatsApp opens a `wa.me` link and the admin presses send. No WhatsApp API.
 - Reminders notify the admin through a daily scheduled task, never the client.
 - Reports come later, as their own feature.
-- Rules use `statuses.system_key` (blocked, won, lost), never a status name.
+- Rules use `statuses.system_key` (blocked, won, lost, cancelled), never a status name. The seeder creates these rows; the
+  admin can rename and recolor them, but never sees or sets the key. Statuses the admin adds have a null key.
+- Cancelled deals get no expiry notifications.
 - A lead's vehicle must belong to its client, and its sub-service to its service: checked in the service, not the database.
-- Clients are archived (`archived_at`), never deleted. Settings are deleted only while unused, else `is_active = false`.
+- Clients are archived (`archived_at`), never deleted. Services, sub-services, loss reasons and
+  templates are deleted only while unused, else `is_active = false`: old records must keep them. Statuses have no `is_active`.
 - The welcome message sets `clients.welcome_sent_at`; a second one is refused.
 - `admin_notifications.dedupe_key` is unique, so the daily check never repeats a notification.
 - Amounts are US dollars, no currency column. Phone numbers are not unique (families share them).
 - Database: MySQL `vehicle_services_crm`. Tests use in-memory SQLite (phpunit.xml).
+
+## Status rules (built)
+Every refusal is a 409 whose message tells the admin the reason and what to do instead.
+- System statuses (with a `system_key`): rename and recolor only. Never deleted or made the default.
+- The default status of a type: not deleted until another one is made the default.
+- Deleting a status in use moves its records first: `changes` for single records, `replacement_status_id` for all the
+  rest. Replacements are of the same type and not system statuses. One request, one transaction: if any record is left
+  without a new status, nothing changes. `GET /statuses/{id}/records` lists them.
+- Each type always has exactly one default. Making one the default removes it from the previous one.
+- Changing the default never touches existing records: it is only used when a record is created.
+- The type never changes after creation. A name is unique within its type.
+- Color is optional, saved as a hexadecimal value such as `#22C55E`.
+- `StatusSeeder` adds the 12 starting statuses. Every installation runs it, and running it again changes nothing.
+
+## Service rules (built)
+- Sub-services have no endpoints of their own: they are saved inside their service, by one controller. A sent
+  `sub_services` is the whole new list: with an ID = edit, without = add, left out = remove. Not sent = unchanged.
+- A service is deleted only while no lead or loss reason uses it, a sub-service only while no lead does. Otherwise 409
+  with the reason; the admin can deactivate it instead.
+- Inactive: new leads cannot choose it, old leads and deals keep it. An inactive service also hides its sub-services,
+  without changing them. New leads must check this in the Leads feature.
+- Renaming is allowed and also shows on old leads and deals.
+- No seeder: the list starts empty.

@@ -25,7 +25,6 @@ class Status extends Model
         'color',
         'system_key',
         'is_default',
-        'is_active',
     ];
 
     protected function casts(): array
@@ -34,7 +33,6 @@ class Status extends Model
             'type' => StatusType::class,
             'system_key' => StatusKey::class,
             'is_default' => 'boolean',
-            'is_active' => 'boolean',
         ];
     }
 
@@ -51,5 +49,17 @@ class Status extends Model
     public function deals(): HasMany
     {
         return $this->hasMany(Deal::class, 'status_id', 'status_id');
+    }
+
+    /**
+     * The clients, leads or deals that have this status, depending on its type.
+     */
+    public function records(): HasMany
+    {
+        return match ($this->type) {
+            StatusType::Client => $this->clients(),
+            StatusType::Lead => $this->leads(),
+            StatusType::Deal => $this->deals(),
+        };
     }
 }

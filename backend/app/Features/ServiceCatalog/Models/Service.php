@@ -29,9 +29,12 @@ class Service extends Model
         ];
     }
 
+    /**
+     * In the order they were added.
+     */
     public function subServices(): HasMany
     {
-        return $this->hasMany(SubService::class, 'service_id', 'service_id');
+        return $this->hasMany(SubService::class, 'service_id', 'service_id')->orderBy('sub_service_id');
     }
 
     public function lossReasons(): HasMany

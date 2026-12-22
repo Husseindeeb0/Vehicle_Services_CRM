@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Features\Admins\Models\Admin;
+use App\Features\Auth\Models\Admin;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
