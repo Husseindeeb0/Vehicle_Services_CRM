@@ -87,3 +87,14 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
   without changing them. New leads must check this in the Leads feature.
 - Renaming is allowed and also shows on old leads and deals.
 - No seeder: the list starts empty.
+
+## Loss reason rules (built)
+- `service_id` null = a general reason, for every service. `GET /loss-reasons?service_id=5` returns that service's own
+  reasons and the general ones; the dropdown of a lost lead also sends `is_active=true`.
+- A name never shows twice for one service: refused when the same service or a general reason has it, and a general one
+  when any service has it. Two different services can have the same name.
+- The service cannot change once a lead uses the reason. Renaming is always allowed and also shows on old leads.
+- Deleted only while no lead uses it, else deactivated. Unlike statuses, its leads are never moved to another reason: why
+  a lead was lost is history, and moving it would make reports wrong.
+- When a lead is lost, the Leads feature must check that the reason is active and fits the lead's service.
+- No seeder: the list starts empty.
