@@ -4,7 +4,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('whatsapp:send-scheduled')->dailyAt('09:00');
+Schedule::command('notifications:generate-daily')->everyMinute();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

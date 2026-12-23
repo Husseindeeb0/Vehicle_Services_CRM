@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Features\WhatsApp\Requests;
+namespace App\Features\WhatsApp\Requests\MessageTemplates;
 
 use App\Features\WhatsApp\Enums\MessagePurpose;
 use Illuminate\Foundation\Http\FormRequest;

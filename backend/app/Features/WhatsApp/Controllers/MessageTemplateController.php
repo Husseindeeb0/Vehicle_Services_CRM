@@ -3,8 +3,8 @@
 namespace App\Features\WhatsApp\Controllers;
 
 use App\Features\WhatsApp\Models\MessageTemplate;
-use App\Features\WhatsApp\Requests\StoreMessageTemplateRequest;
-use App\Features\WhatsApp\Requests\UpdateMessageTemplateRequest;
+use App\Features\WhatsApp\Requests\MessageTemplates\StoreMessageTemplateRequest;
+use App\Features\WhatsApp\Requests\MessageTemplates\UpdateMessageTemplateRequest;
 use App\Features\WhatsApp\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

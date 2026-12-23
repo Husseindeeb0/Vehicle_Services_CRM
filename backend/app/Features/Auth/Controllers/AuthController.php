@@ -15,11 +15,13 @@ class AuthController
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $data = $this->authService->login($request->validated());
+        $admin = $this->authService->login($request, $request->validated());
 
         return response()->json([
             'message' => 'Login successful',
-            'data' => $data,
+            'data' => [
+                'admin' => $admin,
+            ],
         ], 200);
     }
 
@@ -32,7 +34,7 @@ class AuthController
 
     public function logout(Request $request): JsonResponse
     {
-        $this->authService->logout($request->user());
+        $this->authService->logout($request);
 
         return response()->json([
             'message' => 'Logged out successfully',

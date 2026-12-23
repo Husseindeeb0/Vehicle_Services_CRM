@@ -3,14 +3,17 @@
 namespace App\Features\WhatsApp\Services;
 
 use App\Features\Clients\Models\Client;
+use App\Features\Deals\Models\Deal;
+use App\Features\Leads\Models\Lead;
+use App\Features\Statuses\Enums\StatusKey;
+use App\Features\WhatsApp\Enums\MessagePurpose;
 use App\Features\WhatsApp\Models\MessageTemplate;
 use App\Features\WhatsApp\Models\WhatsAppMessage;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class WhatsAppService
 {
-
     public function getTemplates(?string $purpose = null): Collection
     {
         $query = MessageTemplate::latest('message_template_id');
@@ -36,9 +39,13 @@ class WhatsAppService
 
     public function deleteTemplate(MessageTemplate $template): void
     {
+        // Used templates stay as history for logged messages; deactivate instead.
+        if ($template->messages()->exists()) {
+            abort(409, 'This template has already been used in sent messages. Disable it instead.');
+        }
+
         $template->delete();
     }
-
 
     public function getMessages(?int $clientId = null): Collection
     {
@@ -52,81 +59,160 @@ class WhatsAppService
         return $query->get();
     }
 
+    /**
+     * Resolves template placeholders from real DB records so the admin sees and opens
+     * a ready-to-send wa.me message with client, vehicle, service, and expiry filled in.
+     *
+     * @return array{client_id: int, lead_id: int|null, message_template_id: int|null, phone: string, body: string, wa_url: string}
+     */
+    public function prepareMessage(array $data): array
+    {
+        $client = Client::with(['status', 'vehicles'])->findOrFail($data['client_id']);
+        $this->ensureClientCanReceiveMessages($client);
+
+        [$lead, $deal] = $this->resolveLeadAndDeal(
+            $client,
+            $data['lead_id'] ?? null,
+            $data['deal_id'] ?? null
+        );
+
+        $templateId = $data['message_template_id'] ?? null;
+        $rawBody = $data['body'] ?? '';
+
+        if ($rawBody === '' && $templateId !== null) {
+            $template = MessageTemplate::findOrFail($templateId);
+            $rawBody = $template->body;
+        }
+
+        $renderedBody = $this->renderBody($rawBody, $client, $lead, $deal);
+        $digits = preg_replace('/\D+/', '', $client->phone) ?? '';
+
+        return [
+            'client_id' => $client->client_id,
+            'lead_id' => $lead?->lead_id,
+            'message_template_id' => $templateId !== null ? (int) $templateId : null,
+            'phone' => $client->phone,
+            'body' => $renderedBody,
+            'wa_url' => "https://wa.me/{$digits}?text=".rawurlencode($renderedBody),
+        ];
+    }
+
+    /**
+     * Records a WhatsApp message after the admin manually confirms it was sent via wa.me.
+     */
     public function logSentMessage(array $data): WhatsAppMessage
     {
-        $message = WhatsAppMessage::create($data);
+        return DB::transaction(function () use ($data) {
+            $client = Client::with(['status', 'vehicles'])
+                ->lockForUpdate()
+                ->findOrFail($data['client_id']);
 
-        if (($data['purpose'] ?? null) === 'welcome') {
-            $client = Client::find($data['client_id']);
-            if ($client && is_null($client->welcome_sent_at)) {
+            $this->ensureClientCanReceiveMessages($client);
+
+            $isWelcome = ($data['purpose'] ?? null) === MessagePurpose::Welcome->value;
+            if ($isWelcome && $client->welcome_sent_at !== null) {
+                abort(409, "A welcome message was already sent to \"{$client->full_name}\".");
+            }
+
+            [$lead, $deal] = $this->resolveLeadAndDeal(
+                $client,
+                $data['lead_id'] ?? null,
+                null
+            );
+
+            // Guarantee placeholders are always resolved from DB before persisting.
+            $data['body'] = $this->renderBody($data['body'], $client, $lead, $deal);
+
+            $message = WhatsAppMessage::create($data);
+
+            if ($isWelcome) {
                 $client->update(['welcome_sent_at' => now()]);
             }
-        }
 
-        return $message->load(['client', 'template']);
+            return $message->load(['client', 'template']);
+        });
     }
 
-
-    public function sendWelcomeMessage(Client $client): ?WhatsAppMessage
+    /**
+     * Undoes a sent confirmation (deletes the row and clears welcome_sent_at when applicable).
+     */
+    public function undoSentMessage(WhatsAppMessage $message): void
     {
+        DB::transaction(function () use ($message) {
+            $client = Client::lockForUpdate()->findOrFail($message->client_id);
+            $wasWelcome = $message->purpose === MessagePurpose::Welcome;
 
-        if (! is_null($client->welcome_sent_at)) {
-            return null;
-        }
+            $message->delete();
 
-        $template = MessageTemplate::where('purpose', 'welcome')
-            ->where('is_active', true)
-            ->first();
+            if ($wasWelcome) {
+                $hasOtherWelcome = WhatsAppMessage::query()
+                    ->where('client_id', $client->client_id)
+                    ->where('purpose', MessagePurpose::Welcome)
+                    ->exists();
 
-        $body = $template
-            ? str_replace('{name}', $client->full_name, $template->body)
-            : "Welcome {$client->full_name}! Thank you for working with us.";
-
-
-        Log::info("WhatsApp [WELCOME] sent to {$client->phone}: {$body}");
-
-        $message = WhatsAppMessage::create([
-            'client_id' => $client->client_id,
-            'message_template_id' => $template?->message_template_id,
-            'purpose' => 'welcome',
-            'phone' => $client->phone,
-            'body' => $body,
-        ]);
-
-
-        $client->update(['welcome_sent_at' => now()]);
-
-        return $message;
+                if (! $hasOtherWelcome) {
+                    $client->update(['welcome_sent_at' => null]);
+                }
+            }
+        });
     }
 
-    public function sendFollowUpMessage(Client $client): ?WhatsAppMessage
+    /**
+     * Replaces template placeholders ({name}, {client_name}, {plate_number}, {service}, {expires_at})
+     * using real database values.
+     */
+    public function renderBody(string $body, Client $client, ?Lead $lead = null, ?Deal $deal = null): string
     {
-        // منع تكرار إرسال المتابعة بنفس اليوم فقط (بس بتنبعت بأيام تانية عادي)
-        $alreadySentToday = WhatsAppMessage::where('client_id', $client->client_id)
-            ->where('purpose', 'follow_up')
-            ->whereDate('created_at', today())
-            ->exists();
+        $vehicle = $lead?->vehicle ?? $client->vehicles->first();
+        $plate = $vehicle
+            ? trim(implode(' ', array_filter([$vehicle->plate_code, $vehicle->plate_number])))
+            : '';
 
-        if ($alreadySentToday) {
-            return null;
+        $serviceName = $lead?->service?->name ?? '';
+        $expiresAt = $deal?->expires_at?->toDateString()
+            ?? $lead?->deal?->expires_at?->toDateString()
+            ?? '';
+
+        return strtr($body, [
+            '{name}' => $client->full_name,
+            '{client_name}' => $client->full_name,
+            '{plate_number}' => $plate,
+            '{service}' => $serviceName,
+            '{expires_at}' => $expiresAt,
+        ]);
+    }
+
+    private function ensureClientCanReceiveMessages(Client $client): void
+    {
+        if ($client->status?->system_key === StatusKey::Blocked) {
+            abort(409, "\"{$client->full_name}\" is blocked, so no WhatsApp messages can be sent.");
         }
 
-        $template = MessageTemplate::where('purpose', 'follow_up')
-            ->where('is_active', true)
-            ->first();
+        if ($client->archived_at !== null) {
+            abort(409, "\"{$client->full_name}\" is archived, so no WhatsApp messages can be sent.");
+        }
+    }
 
-        $body = $template
-            ? str_replace('{name}', $client->full_name, $template->body)
-            : "Hi {$client->full_name}, just following up with you regarding your vehicle service.";
+    /**
+     * @return array{0: Lead|null, 1: Deal|null}
+     */
+    private function resolveLeadAndDeal(Client $client, ?int $leadId, ?int $dealId): array
+    {
+        $lead = null;
+        $deal = null;
 
-        Log::info("WhatsApp [FOLLOW_UP] sent to {$client->phone}: {$body}");
+        if ($dealId !== null) {
+            $deal = Deal::with(['lead.vehicle', 'lead.service'])->findOrFail($dealId);
+            $lead = $deal->lead;
+        } elseif ($leadId !== null) {
+            $lead = Lead::with(['vehicle', 'service', 'deal'])->findOrFail($leadId);
+            $deal = $lead->deal;
+        }
 
-        return WhatsAppMessage::create([
-            'client_id' => $client->client_id,
-            'message_template_id' => $template?->message_template_id,
-            'purpose' => 'follow_up',
-            'phone' => $client->phone,
-            'body' => $body,
-        ]);
+        if ($lead !== null && (int) $lead->client_id !== (int) $client->client_id) {
+            abort(409, "This lead does not belong to \"{$client->full_name}\".");
+        }
+
+        return [$lead, $deal];
     }
 }
