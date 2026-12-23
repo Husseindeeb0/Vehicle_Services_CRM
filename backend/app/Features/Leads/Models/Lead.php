@@ -33,7 +33,7 @@ class Lead extends Model
         'amount',
         'due_date',
         'loss_reason_id',
-        'lost_at',
+        'closed_at',
         'notes',
     ];
 
@@ -42,8 +42,16 @@ class Lead extends Model
         return [
             'amount' => 'decimal:2',
             'due_date' => 'date',
-            'lost_at' => 'datetime',
+            'closed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Late: still open after its due date. Only shown to the admin; nothing changes by itself.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->closed_at === null && $this->due_date !== null && $this->due_date->isBefore(today());
     }
 
     public function client(): BelongsTo

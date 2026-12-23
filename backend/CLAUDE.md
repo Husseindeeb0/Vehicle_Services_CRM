@@ -84,7 +84,8 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - A service is deleted only while no lead or loss reason uses it, a sub-service only while no lead does. Otherwise 409
   with the reason; the admin can deactivate it instead.
 - Inactive: new leads cannot choose it, old leads and deals keep it. An inactive service also hides its sub-services,
-  without changing them. New leads must check this in the Leads feature.
+  without changing them. LeadService checks this.
+- Sub-services are optional for a service, but a lead must choose one when its service has active ones.
 - Renaming is allowed and also shows on old leads and deals.
 - No seeder: the list starts empty.
 
@@ -96,5 +97,25 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - The service cannot change once a lead uses the reason. Renaming is always allowed and also shows on old leads.
 - Deleted only while no lead uses it, else deactivated. Unlike statuses, its leads are never moved to another reason: why
   a lead was lost is history, and moving it would make reports wrong.
-- When a lead is lost, the Leads feature must check that the reason is active and fits the lead's service.
-- No seeder: the list starts empty.
+- `LossReasonSeeder` adds 6 general reasons to an empty list (the PDF asks for a predefined list). Running it again
+  changes nothing.
+
+## Lead rules (built)
+- `closed_at` null = open. The system sets it when a lead is won or lost and clears it when reopened. `due_date` is the
+  deadline, optional. A late open lead only shows `is_overdue` (filter `?overdue=true`): it never becomes lost by itself.
+- One open lead per vehicle, service and sub-service; without a vehicle, per client. Closed leads do not count, so next
+  year's renewal is a new lead. Two different sub-services are two leads.
+- The vehicle belongs to the client, the sub-service to the service. Both must be active when chosen; old leads keep them.
+- Lost: needs an active reason of the lead's service or a general one. Reopened by giving another status, which clears
+  the reason.
+- Won: only through `POST /leads/{id}/convert`, one click, which creates the deal with the lead's amount and the default
+  deal status. After that only the notes change. A lost lead must be reopened first.
+- Blocked and archived clients: no new, reopened or converted leads.
+- The client of a lead never changes.
+- Deleted only without a deal and without WhatsApp messages sent from it (`whatsapp_messages.lead_id`, any purpose).
+- Every change locks the client's row first, so two requests at once cannot save a duplicate or convert twice.
+
+## For the WhatsApp feature (not built yet)
+A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
+admin can undo a confirmation: delete the row (and clear `clients.welcome_sent_at` for a welcome), as if it was never
+sent. After that the lead can be deleted again.

@@ -8,6 +8,7 @@ use App\Features\Leads\Models\Lead;
 use App\Features\LossReasons\Models\LossReason;
 use App\Features\ServiceCatalog\Models\Service;
 use App\Features\Statuses\Models\Status;
+use Database\Seeders\LossReasonSeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -183,5 +184,18 @@ class LossReasonsTest extends TestCase
         $this->deleteJson("/api/loss-reasons/{$used->loss_reason_id}")->assertConflict()
             ->assertJsonPath('message', '"Too expensive" is used by 1 lead, so it cannot be deleted. You can deactivate it instead.');
         $this->assertSame($used->loss_reason_id, $lead->refresh()->loss_reason_id);
+    }
+
+    public function test_the_seeder_only_fills_an_empty_list(): void
+    {
+        $this->seed(LossReasonSeeder::class);
+        $this->assertSame(6, LossReason::query()->whereNull('service_id')->where('is_active', true)->count());
+
+        // The admin's changes stay when it runs again.
+        LossReason::query()->where('name', 'Too expensive')->update(['name' => 'Price']);
+        LossReason::query()->where('name', 'Sold the vehicle')->delete();
+        $this->seed(LossReasonSeeder::class);
+        $this->assertSame(5, LossReason::count());
+        $this->assertDatabaseMissing('loss_reasons', ['name' => 'Too expensive']);
     }
 }
