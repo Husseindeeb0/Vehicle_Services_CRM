@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Features\Reminders\Requests;
+namespace App\Features\Reminders\Requests\Reminders;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -15,7 +15,7 @@ class StoreReminderRequest extends FormRequest
     {
         return [
             'client_id' => ['required', 'integer', 'exists:clients,client_id'],
-            'title' => ['required', 'string', 'max:191'],
+            'title' => ['required', 'string', 'max:150'],
             'note' => ['nullable', 'string'],
             'remind_at' => ['required', 'date'],
         ];

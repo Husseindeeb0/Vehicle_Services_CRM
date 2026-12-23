@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Features\WhatsApp\Requests;
+namespace App\Features\WhatsApp\Requests\MessageTemplates;
 
 use App\Features\WhatsApp\Enums\MessagePurpose;
 use Illuminate\Foundation\Http\FormRequest;
@@ -17,7 +17,7 @@ class StoreMessageTemplateRequest extends FormRequest
     {
         return [
             'purpose' => ['required', Rule::enum(MessagePurpose::class)],
-            'name' => ['required', 'string', 'max:191'],
+            'name' => ['required', 'string', 'max:100'],
             'body' => ['required', 'string'],
             'is_active' => ['sometimes', 'boolean'],
         ];

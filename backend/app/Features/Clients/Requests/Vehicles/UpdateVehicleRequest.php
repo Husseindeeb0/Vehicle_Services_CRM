@@ -14,12 +14,12 @@ class UpdateVehicleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'plate_code' => ['nullable', 'string', 'max:20'],
-            'plate_number' => ['sometimes', 'string', 'max:50'],
-            'make' => ['nullable', 'string', 'max:100'],
-            'model' => ['nullable', 'string', 'max:100'],
+            'plate_code' => ['nullable', 'string', 'max:5'],
+            'plate_number' => ['sometimes', 'string', 'max:10'],
+            'make' => ['nullable', 'string', 'max:50'],
+            'model' => ['nullable', 'string', 'max:50'],
             'year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
-            'color' => ['nullable', 'string', 'max:50'],
+            'color' => ['nullable', 'string', 'max:30'],
             'notes' => ['nullable', 'string'],
         ];
     }

@@ -3,14 +3,19 @@
 namespace App\Features\Auth\Services;
 
 use App\Features\Auth\Models\Admin;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
 {
-    public function login(array $credentials): array
+    /**
+     * Authenticates an admin using the session-backed web guard (Sanctum SPA cookies).
+     */
+    public function login(Request $request, array $credentials): Admin
     {
-        $admin = Admin::where('email', $credentials['email'])->first(); //searching for a matching email in the admin table
+        $admin = Admin::where('email', $credentials['email'])->first();
 
         if (! $admin || ! Hash::check($credentials['password'], $admin->password)) {
             throw ValidationException::withMessages([
@@ -18,16 +23,25 @@ class AuthService
             ]);
         }
 
-        $token = $admin->createToken('auth_token')->plainTextToken;
+        Auth::guard('web')->login($admin);
 
-        return [
-            'admin' => $admin,
-            'token' => $token,
-        ];
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
+
+        return $admin;
     }
 
-    public function logout(Admin $admin): void
+    /**
+     * Logs the admin out of the session guard and invalidates the cookie session.
+     */
+    public function logout(Request $request): void
     {
-        $admin->currentAccessToken()?->delete();
+        Auth::guard('web')->logout();
+
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
     }
 }

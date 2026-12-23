@@ -1,5 +1,5 @@
 import type { StatusType } from '../../../types/statusTypes'
-import { STATUS_TYPES, statusTypeLabels } from './statusTypeLabels'
+import { STATUS_TYPES, statusTypeLabels } from '../../../helpers/statusTypeLabels'
 
 interface StatusTypeTabsProps {
   type: StatusType

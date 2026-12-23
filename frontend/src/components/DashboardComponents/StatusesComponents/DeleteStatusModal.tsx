@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useDeleteStatusMutation, useGetStatusesQuery, useGetStatusRecordsQuery } from '../../../clients/statusApi'
 import { getErrorMessage } from '../../../store'
 import type { Status } from '../../../types/statusTypes'
-import { showError, showSuccess } from '../../Shared/alerts'
-import Button from '../../Shared/Button'
-import FormField from '../../Shared/FormField'
-import Modal from '../../Shared/Modal'
+import { showError, showSuccess } from '../../../helpers/alerts'
+import Button from '../../common/Button'
+import FormField from '../../common/FormField'
+import Loader from '../../common/Loader'
+import Modal from '../../common/Modal'
 import StatusRecordsTable from './StatusRecordsTable'
 import StatusSelect from './StatusSelect'
-import { countRecords } from './statusTypeLabels'
+import { countRecords } from '../../../helpers/statusTypeLabels'
 
 interface DeleteStatusModalProps {
   /** null = closed. */
@@ -44,7 +45,7 @@ function DeleteStatusBody({ status, onClose }: { status: Status; onClose: () => 
     )
   }
   if (!records || !statuses) {
-    return <p className="text-sm text-muted">Loading...</p>
+    return <Loader layout="small" />
   }
 
   const total = records.meta.total

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import ServiceFormModal from '../../../components/DashboardComponents/ServiceCatalogComponents/ServiceFormModal'
 import ServicesTable from '../../../components/DashboardComponents/ServiceCatalogComponents/ServicesTable'
-import Button from '../../../components/Shared/Button'
-import PageHeader from '../../../components/Shared/PageHeader'
+import Button from '../../../components/common/Button'
+import PageHeader from '../../../components/common/PageHeader'
 import type { Service } from '../../../types/serviceTypes'
 
 /** Settings: the services the office offers, with their sub-services. */

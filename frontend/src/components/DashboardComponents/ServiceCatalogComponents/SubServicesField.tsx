@@ -1,8 +1,8 @@
 import { Plus, Undo2, X } from 'lucide-react'
 import type { SubServiceForm } from '../../../validators/serviceValidator'
-import Button from '../../Shared/Button'
-import IconButton from '../../Shared/IconButton'
-import Input from '../../Shared/Input'
+import Button from '../../common/Button'
+import IconButton from '../../common/IconButton'
+import Input from '../../common/Input'
 
 interface SubServicesFieldProps {
   rows: SubServiceForm[]

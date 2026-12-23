@@ -2,12 +2,20 @@
 
 namespace App\Features\Reminders\Services;
 
+use App\Features\Clients\Models\Client;
+use App\Features\Deals\Models\Deal;
+use App\Features\Reminders\Enums\NotificationType;
 use App\Features\Reminders\Models\AdminNotification;
+use App\Features\Reminders\Models\Reminder;
+use App\Features\Statuses\Enums\StatusKey;
 use App\Shared\Pagination\PaginationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class AdminNotificationService
 {
+    /** How many days before a deal expires the admin is alerted, each once. The longest first. */
+    private const array DEAL_EXPIRY_ALERT_DAYS = [30, 7];
+
     public function __construct(
         protected PaginationService $paginationService
     ) {}
@@ -40,5 +48,111 @@ class AdminNotificationService
     {
         return AdminNotification::whereNull('read_at')
             ->update(['read_at' => now()]);
+    }
+
+    /**
+     * Generates daily admin notifications for due follow-ups, due reminders, and expiring deals.
+     * Uses dedupe_key so running the command multiple times never creates duplicates.
+     *
+     * @return array{follow_up: int, reminder: int, deal_expiry: int}
+     */
+    public function generateDailyNotifications(): array
+    {
+        $counts = [
+            'follow_up' => 0,
+            'reminder' => 0,
+            'deal_expiry' => 0,
+        ];
+
+        $today = today();
+
+        // 1. Follow-ups due today or earlier for active, non-blocked clients.
+        $followUpClients = Client::query()
+            ->whereNull('archived_at')
+            ->whereNotNull('follow_up_date')
+            ->whereDate('follow_up_date', '<=', $today)
+            ->whereDoesntHave('status', fn ($q) => $q->where('system_key', StatusKey::Blocked))
+            ->get();
+
+        foreach ($followUpClients as $client) {
+            $dueDate = $client->follow_up_date->toDateString();
+            $created = AdminNotification::firstOrCreate(
+                ['dedupe_key' => "follow_up:{$client->client_id}:{$dueDate}"],
+                [
+                    'type' => NotificationType::FollowUp,
+                    'client_id' => $client->client_id,
+                    'message' => "Follow-up due for {$client->full_name} ({$client->phone}).",
+                    'due_on' => $dueDate,
+                ]
+            );
+            if ($created->wasRecentlyCreated) {
+                $counts['follow_up']++;
+            }
+        }
+
+        // 2. Pending reminders whose remind_at has arrived.
+        $dueReminders = Reminder::query()
+            ->with('client')
+            ->whereNull('done_at')
+            ->where('remind_at', '<=', now())
+            ->whereHas('client', fn ($q) => $q
+                ->whereNull('archived_at')
+                ->whereDoesntHave('status', fn ($s) => $s->where('system_key', StatusKey::Blocked)))
+            ->get();
+
+        foreach ($dueReminders as $reminder) {
+            $dueDate = $reminder->remind_at->toDateString();
+            $created = AdminNotification::firstOrCreate(
+                ['dedupe_key' => "reminder:{$reminder->reminder_id}:{$dueDate}"],
+                [
+                    'type' => NotificationType::Reminder,
+                    'client_id' => $reminder->client_id,
+                    'reminder_id' => $reminder->reminder_id,
+                    'message' => "Reminder due for {$reminder->client->full_name}: {$reminder->title}",
+                    'due_on' => $dueDate,
+                ]
+            );
+            if ($created->wasRecentlyCreated) {
+                $counts['reminder']++;
+            }
+        }
+
+        // 3. Active (non-cancelled) deals close to their expiry: one alert 30 days before and another 7 days before.
+        $expiringDeals = Deal::query()
+            ->with(['lead.client', 'lead.service'])
+            ->whereNotNull('expires_at')
+            ->whereDate('expires_at', '>=', $today)
+            ->whereDate('expires_at', '<=', $today->copy()->addDays(max(self::DEAL_EXPIRY_ALERT_DAYS)))
+            ->whereDoesntHave('status', fn ($q) => $q->where('system_key', StatusKey::Cancelled))
+            ->whereHas('lead.client', fn ($q) => $q
+                ->whereNull('archived_at')
+                ->whereDoesntHave('status', fn ($s) => $s->where('system_key', StatusKey::Blocked)))
+            ->get();
+
+        foreach ($expiringDeals as $deal) {
+            $expiryDate = $deal->expires_at->toDateString();
+            // The closest alert the deal has reached. With 5 days left it is only the 7 days one, never both at once, and
+            // a day on which the check did not run is not missed.
+            $alertDays = collect(self::DEAL_EXPIRY_ALERT_DAYS)
+                ->filter(fn (int $days) => $expiryDate <= $today->copy()->addDays($days)->toDateString())
+                ->min();
+            $client = $deal->lead->client;
+            $serviceName = $deal->lead->service->name ?? 'Service';
+            $created = AdminNotification::firstOrCreate(
+                ['dedupe_key' => "deal_expiry:{$deal->deal_id}:{$expiryDate}:{$alertDays}"],
+                [
+                    'type' => NotificationType::DealExpiry,
+                    'client_id' => $client->client_id,
+                    'deal_id' => $deal->deal_id,
+                    'message' => "Deal #{$deal->deal_id} ({$serviceName}) for {$client->full_name} expires on {$expiryDate}.",
+                    'due_on' => $expiryDate,
+                ]
+            );
+            if ($created->wasRecentlyCreated) {
+                $counts['deal_expiry']++;
+            }
+        }
+
+        return $counts;
     }
 }

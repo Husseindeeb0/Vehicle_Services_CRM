@@ -2,8 +2,9 @@ import { useGetStatusRecordsQuery } from '../../../clients/statusApi'
 import { usePagedSearch } from '../../../hooks/usePagedSearch'
 import { getErrorMessage } from '../../../store'
 import type { Status } from '../../../types/statusTypes'
-import Input from '../../Shared/Input'
-import Pagination from '../../Shared/Pagination'
+import Input from '../../common/Input'
+import Loader from '../../common/Loader'
+import Pagination from '../../common/Pagination'
 import StatusSelect from './StatusSelect'
 
 interface StatusRecordsTableProps {
@@ -34,7 +35,7 @@ export default function StatusRecordsTable({ status, options, replacementId, cha
             {getErrorMessage(error)}
           </p>
         )}
-        {!error && !records && <p className="p-4 text-sm text-muted">Loading...</p>}
+        {!error && !records && <Loader layout="small" />}
         {!error && records?.data.length === 0 && <p className="p-4 text-sm text-muted">Nothing found.</p>}
 
         {!error && records && records.data.length > 0 && (

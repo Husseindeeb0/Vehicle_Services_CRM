@@ -126,8 +126,19 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - Leads and deals share `Lead::matching()` (search) and `LeadResource::getClientAndService()`.
 
 ## Auth, Clients, Reminders and WhatsApp (the teammate builds and fixes these)
-Do not change these features without asking. Only two things were added to them: the shared pagination (clients and
-vehicles also have `search`) and the login limit, 5 attempts per minute (`throttle:login`, `config/rate_limits.php`).
+Do not change these features without asking. Added to them, with permission:
+- The shared pagination, and the filters the pages need because one page of a list no longer holds everything:
+  clients `search`, `include_archived`, `follow_up_due`; vehicles `search`, `client_id`; reminders `search`, `client_id`,
+  `state` (pending, overdue, done); templates `search`, `purpose`, `is_active`; messages `search`, `client_id`, `purpose`.
+- `GET /clients/{id}` also has `vehicles_count`, `reminders_count` and `whatsapp_messages_count`, for the tabs.
+- The login limit, 5 attempts per minute (`throttle:login`, `config/rate_limits.php`).
+- Input limits equal to the database columns.
+- A vehicle that a lead uses cannot be deleted (409). A plate (letter + number) is registered only once (409).
+- A client only takes a client status (422).
+- `POST /whatsapp-messages/prepare` takes the `purpose` too, so a second follow-up on the same day is refused before
+  WhatsApp opens, not only when it is saved.
+- Two expiry alerts per deal, `AdminNotificationService::DEAL_EXPIRY_ALERT_DAYS`. A deal that is already closer than 7
+  days gets only the second one.
 
 Rules the finished features must follow:
 - Login uses the Sanctum session cookie, not a token: the frontend is set up for it.

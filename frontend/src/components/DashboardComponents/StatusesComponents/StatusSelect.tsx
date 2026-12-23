@@ -1,5 +1,5 @@
 import type { Status } from '../../../types/statusTypes'
-import Select from '../../Shared/Select'
+import Select from '../../common/Select'
 
 interface StatusSelectProps {
   options: Status[]

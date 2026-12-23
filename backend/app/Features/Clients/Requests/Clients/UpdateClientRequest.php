@@ -2,7 +2,9 @@
 
 namespace App\Features\Clients\Requests\Clients;
 
+use App\Features\Statuses\Enums\StatusType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateClientRequest extends FormRequest
 {
@@ -14,11 +16,11 @@ class UpdateClientRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'full_name' => ['sometimes', 'string', 'max:191'],
-            'phone' => ['sometimes', 'string', 'max:50'],
-            'email' => ['nullable', 'email', 'max:191'],
+            'full_name' => ['sometimes', 'string', 'max:100'],
+            'phone' => ['sometimes', 'string', 'max:20'],
+            'email' => ['nullable', 'email', 'max:150'],
             'address' => ['nullable', 'string', 'max:191'],
-            'status_id' => ['sometimes', 'integer', 'exists:statuses,status_id'],
+            'status_id' => ['sometimes', 'integer', Rule::exists('statuses', 'status_id')->where('type', StatusType::Client->value)],
             'follow_up_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
         ];

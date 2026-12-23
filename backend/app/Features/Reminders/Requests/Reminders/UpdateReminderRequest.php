@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Features\Reminders\Requests;
+namespace App\Features\Reminders\Requests\Reminders;
 
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -14,7 +14,7 @@ class UpdateReminderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['sometimes', 'string', 'max:191'],
+            'title' => ['sometimes', 'string', 'max:150'],
             'note' => ['nullable', 'string'],
             'remind_at' => ['sometimes', 'date'],
             'done_at' => ['nullable', 'date'],

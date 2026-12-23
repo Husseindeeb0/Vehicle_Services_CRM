@@ -2,9 +2,10 @@ import { Pencil, Star, Trash } from 'lucide-react'
 import { useGetStatusesQuery, useUpdateStatusMutation } from '../../../clients/statusApi'
 import { getErrorMessage } from '../../../store'
 import type { Status, StatusType } from '../../../types/statusTypes'
-import { showError, showSuccess } from '../../Shared/alerts'
-import IconButton from '../../Shared/IconButton'
-import ListMessage from '../../Shared/ListMessage'
+import { showError, showSuccess } from '../../../helpers/alerts'
+import IconButton from '../../common/IconButton'
+import ListMessage from '../../common/ListMessage'
+import Loader from '../../common/Loader'
 import StatusBadge from './StatusBadge'
 
 interface StatusesTableProps {
@@ -32,7 +33,7 @@ export default function StatusesTable({ type, onEdit, onDelete }: StatusesTableP
     return <ListMessage isError>{getErrorMessage(error)}</ListMessage>
   }
   if (!statuses) {
-    return <ListMessage>Loading...</ListMessage>
+    return <Loader />
   }
   if (statuses.length === 0) {
     return <ListMessage>No statuses yet.</ListMessage>

@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './components/layout/MainLayout'
-import AlertDialog from './components/Shared/AlertDialog'
+import AlertDialog from './components/common/AlertDialog'
+import Loader from './components/common/Loader'
 
 // Each page is its own file, downloaded the first time it is opened.
 const Login = lazy(() => import('./pages/Login'))
@@ -18,7 +19,7 @@ const MessageTemplates = lazy(() => import('./pages/Dashboard/MessageTemplates')
 
 export default function App() {
   return (
-    <Suspense fallback={<p>Loading...</p>}>
+    <Suspense fallback={<Loader layout="screen" />}>
       <Routes>
         <Route path="login" element={<Login />} />
 

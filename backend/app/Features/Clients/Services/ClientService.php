@@ -13,9 +13,9 @@ class ClientService
     ) {}
 
     /**
-     * One page of clients, newest first. The search looks in the name, phone and plate numbers.
+     * One page of clients, newest first. The search looks in the name, phone, email, and the vehicles' plate, make and model.
      */
-    public function getAll(bool $includeArchived = false, ?string $search = null): LengthAwarePaginator
+    public function getAll(bool $includeArchived = false, ?string $search = null, bool $onlyFollowUpDue = false): LengthAwarePaginator
     {
         $query = Client::with(['status', 'vehicles'])->latest('client_id');
 
@@ -23,12 +23,17 @@ class ClientService
             $query->whereNull('archived_at');
         }
 
+        if ($onlyFollowUpDue) {
+            $query->whereDate('follow_up_date', '<=', today());
+        }
+
         if ($search) {
             // Grouped, or the "or" would also cancel the archived filter.
             $query->where(fn ($query) => $query
                 ->where('full_name', 'like', '%'.$search.'%')
                 ->orWhere('phone', 'like', '%'.$search.'%')
-                ->orWhereRelation('vehicles', 'plate_number', 'like', '%'.$search.'%'));
+                ->orWhere('email', 'like', '%'.$search.'%')
+                ->orWhereHas('vehicles', fn ($query) => $query->whereAny(['plate_number', 'make', 'model'], 'like', '%'.$search.'%')));
         }
 
         return $this->paginationService->paginate($query);

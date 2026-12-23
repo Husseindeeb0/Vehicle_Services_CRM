@@ -4,12 +4,13 @@ import { useDeleteServiceMutation, useGetServicesQuery, useUpdateServiceMutation
 import { usePagedSearch } from '../../../hooks/usePagedSearch'
 import { getErrorMessage } from '../../../store'
 import type { Service } from '../../../types/serviceTypes'
-import { confirmDelete, showError, showSuccess } from '../../Shared/alerts'
-import IconButton from '../../Shared/IconButton'
-import Input from '../../Shared/Input'
-import ListMessage from '../../Shared/ListMessage'
-import Pagination from '../../Shared/Pagination'
-import Select from '../../Shared/Select'
+import { confirmDelete, showError, showSuccess } from '../../../helpers/alerts'
+import IconButton from '../../common/IconButton'
+import Input from '../../common/Input'
+import ListMessage from '../../common/ListMessage'
+import Loader from '../../common/Loader'
+import Pagination from '../../common/Pagination'
+import Select from '../../common/Select'
 import ActiveBadge from './ActiveBadge'
 import SubServiceNames from './SubServiceNames'
 
@@ -76,7 +77,7 @@ export default function ServicesTable({ onEdit }: { onEdit: (service: Service) =
       </div>
 
       {error && <ListMessage isError>{getErrorMessage(error)}</ListMessage>}
-      {!error && !services && <ListMessage>Loading...</ListMessage>}
+      {!error && !services && <Loader />}
       {!error && services?.data.length === 0 && <ListMessage>{search || isActive !== null ? 'Nothing found.' : 'No services yet. Add the first one.'}</ListMessage>}
 
       {!error && services && services.data.length > 0 && (

@@ -3,10 +3,10 @@
 namespace App\Features\WhatsApp\Controllers;
 
 use App\Features\WhatsApp\Models\MessageTemplate;
-use App\Features\WhatsApp\Requests\StoreMessageTemplateRequest;
-use App\Features\WhatsApp\Requests\UpdateMessageTemplateRequest;
+use App\Features\WhatsApp\Requests\MessageTemplates\IndexMessageTemplateRequest;
+use App\Features\WhatsApp\Requests\MessageTemplates\StoreMessageTemplateRequest;
+use App\Features\WhatsApp\Requests\MessageTemplates\UpdateMessageTemplateRequest;
 use App\Features\WhatsApp\Services\WhatsAppService;
-use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,9 +17,11 @@ class MessageTemplateController
         protected WhatsAppService $whatsAppService
     ) {}
 
-    public function index(PaginatedRequest $request): AnonymousResourceCollection
+    public function index(IndexMessageTemplateRequest $request): AnonymousResourceCollection
     {
-        return JsonResource::collection($this->whatsAppService->getTemplates($request->query('purpose')));
+        return JsonResource::collection(
+            $this->whatsAppService->getTemplates($request->purpose(), $request->isActive(), $request->search())
+        );
     }
 
     public function store(StoreMessageTemplateRequest $request): JsonResponse

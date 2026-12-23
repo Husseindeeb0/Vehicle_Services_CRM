@@ -22,6 +22,16 @@ class AdminNotificationController
         return JsonResource::collection($this->notificationService->getAll($onlyUnread));
     }
 
+    public function check(): JsonResponse
+    {
+        $counts = $this->notificationService->generateDailyNotifications();
+
+        return response()->json([
+            'message' => 'Due notifications checked',
+            'created' => $counts,
+        ], 200);
+    }
+
     public function markAsRead(AdminNotification $notification): JsonResponse
     {
         $updated = $this->notificationService->markAsRead($notification);

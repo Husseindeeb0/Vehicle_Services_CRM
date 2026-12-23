@@ -3,10 +3,10 @@
 namespace App\Features\Clients\Controllers;
 
 use App\Features\Clients\Models\Client;
+use App\Features\Clients\Requests\Clients\IndexClientRequest;
 use App\Features\Clients\Requests\Clients\StoreClientRequest;
 use App\Features\Clients\Requests\Clients\UpdateClientRequest;
 use App\Features\Clients\Services\ClientService;
-use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,11 +17,13 @@ class ClientController
         protected ClientService $clientService
     ) {}
 
-    public function index(PaginatedRequest $request): AnonymousResourceCollection
+    public function index(IndexClientRequest $request): AnonymousResourceCollection
     {
-        $includeArchived = $request->boolean('include_archived');
-
-        return JsonResource::collection($this->clientService->getAll($includeArchived, $request->search()));
+        return JsonResource::collection($this->clientService->getAll(
+            $request->includeArchived(),
+            $request->search(),
+            $request->onlyFollowUpDue(),
+        ));
     }
 
     public function store(StoreClientRequest $request): JsonResponse
@@ -37,7 +39,8 @@ class ClientController
     public function show(Client $client): JsonResponse
     {
         return response()->json([
-            'data' => $client->load(['status', 'vehicles', 'reminders']),
+            // The counts are for the numbers on the tabs: each tab loads its own list only when it is opened.
+            'data' => $client->load(['status', 'vehicles', 'reminders'])->loadCount(['vehicles', 'reminders', 'whatsappMessages']),
         ], 200);
     }
 

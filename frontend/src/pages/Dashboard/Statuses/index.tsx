@@ -5,9 +5,9 @@ import DeleteStatusModal from '../../../components/DashboardComponents/StatusesC
 import StatusesTable from '../../../components/DashboardComponents/StatusesComponents/StatusesTable'
 import StatusFormModal from '../../../components/DashboardComponents/StatusesComponents/StatusFormModal'
 import StatusTypeTabs from '../../../components/DashboardComponents/StatusesComponents/StatusTypeTabs'
-import { isStatusType } from '../../../components/DashboardComponents/StatusesComponents/statusTypeLabels'
-import Button from '../../../components/Shared/Button'
-import PageHeader from '../../../components/Shared/PageHeader'
+import { isStatusType } from '../../../helpers/statusTypeLabels'
+import Button from '../../../components/common/Button'
+import PageHeader from '../../../components/common/PageHeader'
 import type { Status, StatusType } from '../../../types/statusTypes'
 
 /** Settings: client, lead and deal statuses. */
