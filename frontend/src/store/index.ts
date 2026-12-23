@@ -7,16 +7,21 @@ import {
   type FetchBaseQueryError,
 } from '@reduxjs/toolkit/query/react'
 
-/** Laravel Sanctum keeps the login in a cookie and checks the XSRF-TOKEN cookie on every change. */
+function getCookie(name: string): string | undefined {
+  return document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith(`${name}=`))
+    ?.split('=')[1]
+}
+
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: '/api',
   credentials: 'include',
   prepareHeaders: (headers) => {
     headers.set('Accept', 'application/json')
-    const xsrfToken = document.cookie
-      .split('; ')
-      .find((cookie) => cookie.startsWith('XSRF-TOKEN='))
-      ?.split('=')[1]
+    headers.set('X-Requested-With', 'XMLHttpRequest')
+
+    const xsrfToken = getCookie('XSRF-TOKEN')
     if (xsrfToken) {
       headers.set('X-XSRF-TOKEN', decodeURIComponent(xsrfToken))
     }
@@ -25,9 +30,23 @@ const rawBaseQuery = fetchBaseQuery({
   },
 })
 
-/** The one place that handles an ended session: any 401 sends the admin to the login page. */
-const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, apiContext, extraOptions) => {
+const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/** The one place that handles CSRF cookies and ended sessions (401 -> /login). */
+const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
+  args,
+  apiContext,
+  extraOptions
+) => {
+  const method =
+    typeof args === 'string' ? 'GET' : (args.method ?? 'GET').toUpperCase()
+
+  if (MUTATING_METHODS.has(method) && !getCookie('XSRF-TOKEN')) {
+    await fetch('/sanctum/csrf-cookie', { credentials: 'include' })
+  }
+
   const result = await rawBaseQuery(args, apiContext, extraOptions)
+
   if (result.error?.status === 401 && window.location.pathname !== '/login') {
     window.location.assign('/login')
   }
@@ -68,11 +87,34 @@ export function getErrorMessage(error: unknown): string {
     if (status === 'FETCH_ERROR') {
       return 'Could not connect to the server.'
     }
-    const message = (data as { message?: string } | undefined)?.message
-    if (message) {
-      return message
+    const payload = data as { message?: string; errors?: Record<string, string[]> } | undefined
+    if (payload?.errors) {
+      const firstFieldErrors = Object.values(payload.errors)[0]
+      if (Array.isArray(firstFieldErrors) && firstFieldErrors[0]) {
+        return firstFieldErrors[0]
+      }
+    }
+    if (payload?.message) {
+      return payload.message
     }
   }
 
   return 'Something went wrong. Please try again.'
+}
+
+/** Extract field-level validation errors from a Laravel 422 response. */
+export function getValidationErrors(error: unknown): Record<string, string> {
+  if (typeof error === 'object' && error !== null && 'data' in error) {
+    const data = (error as { data?: { errors?: Record<string, string[]> } }).data
+    if (data?.errors && typeof data.errors === 'object') {
+      const mapped: Record<string, string> = {}
+      for (const [field, messages] of Object.entries(data.errors)) {
+        if (Array.isArray(messages) && messages[0]) {
+          mapped[field] = messages[0]
+        }
+      }
+      return mapped
+    }
+  }
+  return {}
 }

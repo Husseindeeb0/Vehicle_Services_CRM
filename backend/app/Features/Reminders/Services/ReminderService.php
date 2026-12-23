@@ -2,7 +2,9 @@
 
 namespace App\Features\Reminders\Services;
 
+use App\Features\Clients\Models\Client;
 use App\Features\Reminders\Models\Reminder;
+use App\Features\Statuses\Enums\StatusKey;
 use Illuminate\Database\Eloquent\Collection;
 
 class ReminderService
@@ -24,6 +26,17 @@ class ReminderService
 
     public function create(array $data): Reminder
     {
+        $client = Client::with('status')->findOrFail($data['client_id']);
+
+        // Blocked or archived clients cannot receive new reminders.
+        if ($client->status?->system_key === StatusKey::Blocked) {
+            abort(409, "\"{$client->full_name}\" is blocked, so no new reminders can be set.");
+        }
+
+        if ($client->archived_at !== null) {
+            abort(409, "\"{$client->full_name}\" is archived, so no new reminders can be set.");
+        }
+
         $reminder = Reminder::create($data);
 
         return $reminder->load('client');

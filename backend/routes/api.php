@@ -11,7 +11,7 @@ use App\Features\WhatsApp\Controllers\WhatsAppMessageController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
@@ -28,11 +28,16 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::prefix('notifications')->group(function () {
         Route::get('/', [AdminNotificationController::class, 'index']);
+        Route::post('/check', [AdminNotificationController::class, 'check']);
         Route::patch('/read-all', [AdminNotificationController::class, 'markAllAsRead']);
         Route::patch('/{notification}/read', [AdminNotificationController::class, 'markAsRead']);
     });
 
     Route::apiResource('message-templates', MessageTemplateController::class);
     Route::get('whatsapp-messages', [WhatsAppMessageController::class, 'index']);
+    Route::post('whatsapp-messages/prepare', [WhatsAppMessageController::class, 'prepare']);
     Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store']);
+    Route::delete('whatsapp-messages/{whatsappMessage}', [WhatsAppMessageController::class, 'destroy']);
 });
+
+require app_path('Features/Statuses/routes.php');

@@ -3,8 +3,8 @@
 namespace App\Features\Reminders\Controllers;
 
 use App\Features\Reminders\Models\Reminder;
-use App\Features\Reminders\Requests\StoreReminderRequest;
-use App\Features\Reminders\Requests\UpdateReminderRequest;
+use App\Features\Reminders\Requests\Reminders\StoreReminderRequest;
+use App\Features\Reminders\Requests\Reminders\UpdateReminderRequest;
 use App\Features\Reminders\Services\ReminderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

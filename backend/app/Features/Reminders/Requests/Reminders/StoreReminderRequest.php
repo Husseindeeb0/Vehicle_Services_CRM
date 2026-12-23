@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Features\Reminders\Requests;
+namespace App\Features\Reminders\Requests\Reminders;
 
 use Illuminate\Foundation\Http\FormRequest;
 
