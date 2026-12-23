@@ -3,11 +3,19 @@
 namespace App\Features\Clients\Services;
 
 use App\Features\Clients\Models\Client;
-use Illuminate\Database\Eloquent\Collection;
+use App\Shared\Pagination\PaginationService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ClientService
 {
-    public function getAll(bool $includeArchived = false): Collection
+    public function __construct(
+        protected PaginationService $paginationService
+    ) {}
+
+    /**
+     * One page of clients, newest first. The search looks in the name, phone and plate numbers.
+     */
+    public function getAll(bool $includeArchived = false, ?string $search = null): LengthAwarePaginator
     {
         $query = Client::with(['status', 'vehicles'])->latest('client_id');
 
@@ -15,7 +23,15 @@ class ClientService
             $query->whereNull('archived_at');
         }
 
-        return $query->get();
+        if ($search) {
+            // Grouped, or the "or" would also cancel the archived filter.
+            $query->where(fn ($query) => $query
+                ->where('full_name', 'like', '%'.$search.'%')
+                ->orWhere('phone', 'like', '%'.$search.'%')
+                ->orWhereRelation('vehicles', 'plate_number', 'like', '%'.$search.'%'));
+        }
+
+        return $this->paginationService->paginate($query);
     }
 
     public function create(array $data): Client

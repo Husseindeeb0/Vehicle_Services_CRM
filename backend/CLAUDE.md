@@ -125,7 +125,17 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
   `DealService->updateDeal`.
 - Leads and deals share `Lead::matching()` (search) and `LeadResource::getClientAndService()`.
 
-## For the WhatsApp feature (not built yet)
-A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
-admin can undo a confirmation: delete the row (and clear `clients.welcome_sent_at` for a welcome), as if it was never
-sent. After that the lead can be deleted again.
+## Auth, Clients, Reminders and WhatsApp (the teammate builds and fixes these)
+Do not change these features without asking. Only two things were added to them: the shared pagination (clients and
+vehicles also have `search`) and the login limit, 5 attempts per minute (`throttle:login`, `config/rate_limits.php`).
+
+Rules the finished features must follow:
+- Login uses the Sanctum session cookie, not a token: the frontend is set up for it.
+- A **reminder** is a note the admin writes for themselves; a **notification** is an alert in the bell, created only by a
+  daily check; a **reminder template** is a WhatsApp text for the client.
+- The daily check creates `admin_notifications` for follow-up dates and open reminders whose day has come, and for deals
+  30 and 7 days before `expires_at`. It never sends a message or saves one as sent. `dedupe_key` stops repeats.
+- A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
+  admin can undo it: delete the row (and clear `clients.welcome_sent_at` for a welcome). Then the lead can be deleted again.
+- Welcome once per client, a follow-up once per day, only active templates. Blocked (by `system_key`, not by name) and
+  archived clients get no messages, new reminders or notifications.

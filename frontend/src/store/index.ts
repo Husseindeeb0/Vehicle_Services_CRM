@@ -44,7 +44,6 @@ export const api = createApi({
     'Vehicle',
     'Status',
     'Service',
-    'SubService',
     'LossReason',
     'MessageTemplate',
     'WhatsAppMessage',

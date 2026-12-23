@@ -5,13 +5,20 @@ namespace App\Features\WhatsApp\Services;
 use App\Features\Clients\Models\Client;
 use App\Features\WhatsApp\Models\MessageTemplate;
 use App\Features\WhatsApp\Models\WhatsAppMessage;
-use Illuminate\Database\Eloquent\Collection;
+use App\Shared\Pagination\PaginationService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Log;
 
 class WhatsAppService
 {
+    public function __construct(
+        protected PaginationService $paginationService
+    ) {}
 
-    public function getTemplates(?string $purpose = null): Collection
+    /**
+     * One page of templates, newest first: all, or those of one purpose.
+     */
+    public function getTemplates(?string $purpose = null): LengthAwarePaginator
     {
         $query = MessageTemplate::latest('message_template_id');
 
@@ -19,7 +26,7 @@ class WhatsAppService
             $query->where('purpose', $purpose);
         }
 
-        return $query->get();
+        return $this->paginationService->paginate($query);
     }
 
     public function createTemplate(array $data): MessageTemplate
@@ -40,7 +47,10 @@ class WhatsAppService
     }
 
 
-    public function getMessages(?int $clientId = null): Collection
+    /**
+     * One page of sent messages, newest first: all, or one client's.
+     */
+    public function getMessages(?int $clientId = null): LengthAwarePaginator
     {
         $query = WhatsAppMessage::with(['client', 'template'])
             ->latest('whatsapp_message_id');
@@ -49,7 +59,7 @@ class WhatsAppService
             $query->where('client_id', $clientId);
         }
 
-        return $query->get();
+        return $this->paginationService->paginate($query);
     }
 
     public function logSentMessage(array $data): WhatsAppMessage

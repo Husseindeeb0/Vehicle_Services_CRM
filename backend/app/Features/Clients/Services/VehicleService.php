@@ -3,11 +3,19 @@
 namespace App\Features\Clients\Services;
 
 use App\Features\Clients\Models\Vehicle;
-use Illuminate\Database\Eloquent\Collection;
+use App\Shared\Pagination\PaginationService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class VehicleService
 {
-    public function getAll(?int $clientId = null): Collection
+    public function __construct(
+        protected PaginationService $paginationService
+    ) {}
+
+    /**
+     * One page of vehicles, newest first: all, or one client's. The search looks in the plate number.
+     */
+    public function getAll(?int $clientId = null, ?string $search = null): LengthAwarePaginator
     {
         $query = Vehicle::with('client')->latest('vehicle_id');
 
@@ -15,7 +23,11 @@ class VehicleService
             $query->where('client_id', $clientId);
         }
 
-        return $query->get();
+        if ($search) {
+            $query->where('plate_number', 'like', '%'.$search.'%');
+        }
+
+        return $this->paginationService->paginate($query);
     }
 
     public function create(array $data): Vehicle

@@ -6,8 +6,10 @@ use App\Features\Clients\Models\Vehicle;
 use App\Features\Clients\Requests\Vehicles\StoreVehicleRequest;
 use App\Features\Clients\Requests\Vehicles\UpdateVehicleRequest;
 use App\Features\Clients\Services\VehicleService;
+use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class VehicleController
 {
@@ -15,13 +17,13 @@ class VehicleController
         protected VehicleService $vehicleService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(PaginatedRequest $request): AnonymousResourceCollection
     {
         $clientId = $request->query('client_id');
 
-        return response()->json([
-            'data' => $this->vehicleService->getAll($clientId ? (int) $clientId : null),
-        ], 200);
+        return JsonResource::collection(
+            $this->vehicleService->getAll($clientId ? (int) $clientId : null, $request->search())
+        );
     }
 
     public function store(StoreVehicleRequest $request): JsonResponse

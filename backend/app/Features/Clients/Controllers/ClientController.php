@@ -6,8 +6,10 @@ use App\Features\Clients\Models\Client;
 use App\Features\Clients\Requests\Clients\StoreClientRequest;
 use App\Features\Clients\Requests\Clients\UpdateClientRequest;
 use App\Features\Clients\Services\ClientService;
+use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class ClientController
 {
@@ -15,13 +17,11 @@ class ClientController
         protected ClientService $clientService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(PaginatedRequest $request): AnonymousResourceCollection
     {
         $includeArchived = $request->boolean('include_archived');
 
-        return response()->json([
-            'data' => $this->clientService->getAll($includeArchived),
-        ], 200);
+        return JsonResource::collection($this->clientService->getAll($includeArchived, $request->search()));
     }
 
     public function store(StoreClientRequest $request): JsonResponse

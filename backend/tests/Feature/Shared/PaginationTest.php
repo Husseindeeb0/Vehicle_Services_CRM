@@ -3,7 +3,10 @@
 namespace Tests\Feature\Shared;
 
 use App\Features\Auth\Models\Admin;
+use App\Features\Clients\Models\Client;
+use App\Features\Clients\Models\Vehicle;
 use App\Features\ServiceCatalog\Models\Service;
+use App\Features\Statuses\Models\Status;
 use App\Shared\Pagination\PaginationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -49,6 +52,32 @@ class PaginationTest extends TestCase
 
         // The query is checked, not the result: SQLite returns equal rows by ID anyway, but MySQL does not promise it.
         $this->assertStringContainsString('order by "is_active" asc, "services"."service_id" asc', last(DB::getQueryLog())['query']);
+    }
+
+    public function test_every_list_is_paginated(): void
+    {
+        $this->actingAs(Admin::factory()->create());
+
+        foreach (['clients', 'vehicles', 'reminders', 'notifications', 'message-templates', 'whatsapp-messages', 'services', 'loss-reasons', 'leads', 'deals'] as $list) {
+            $this->getJson("/api/{$list}")->assertOk()->assertJsonPath('meta.current_page', 1)->assertJsonPath('meta.per_page', 10);
+        }
+    }
+
+    public function test_clients_are_searched_by_name_phone_and_plate(): void
+    {
+        $statusId = Status::create(['type' => 'client', 'name' => 'Active', 'is_default' => true])->status_id;
+        $ali = Client::create(['full_name' => 'Ali', 'phone' => '96170999888', 'status_id' => $statusId]);
+        Vehicle::create(['client_id' => $ali->client_id, 'plate_code' => 'B', 'plate_number' => '7654']);
+        Client::create(['full_name' => 'Ali Archived', 'phone' => '96170999888', 'status_id' => $statusId, 'archived_at' => now()]);
+        Client::create(['full_name' => 'Sara', 'phone' => '96171123456', 'status_id' => $statusId]);
+        $this->actingAs(Admin::factory()->create());
+
+        // The archived client stays hidden in every search.
+        foreach (['ali', '70999', '7654'] as $search) {
+            $this->getJson("/api/clients?search={$search}")->assertJsonCount(1, 'data')->assertJsonPath('data.0.full_name', 'Ali');
+        }
+        $this->getJson('/api/vehicles?search=765')->assertJsonCount(1, 'data');
+        $this->getJson('/api/vehicles?search=999')->assertJsonCount(0, 'data');
     }
 
     private function addServices(int $count): void

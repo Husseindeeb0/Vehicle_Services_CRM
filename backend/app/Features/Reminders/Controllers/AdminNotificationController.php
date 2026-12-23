@@ -4,8 +4,10 @@ namespace App\Features\Reminders\Controllers;
 
 use App\Features\Reminders\Models\AdminNotification;
 use App\Features\Reminders\Services\AdminNotificationService;
+use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class AdminNotificationController
 {
@@ -13,13 +15,11 @@ class AdminNotificationController
         protected AdminNotificationService $notificationService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(PaginatedRequest $request): AnonymousResourceCollection
     {
         $onlyUnread = $request->boolean('unread');
 
-        return response()->json([
-            'data' => $this->notificationService->getAll($onlyUnread),
-        ], 200);
+        return JsonResource::collection($this->notificationService->getAll($onlyUnread));
     }
 
     public function markAsRead(AdminNotification $notification): JsonResponse

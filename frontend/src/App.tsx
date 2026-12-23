@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import MainLayout from './components/layout/MainLayout'
+import AlertDialog from './components/Shared/AlertDialog'
 
 // Each page is its own file, downloaded the first time it is opened.
 const Login = lazy(() => import('./pages/Login'))
@@ -39,6 +40,7 @@ export default function App() {
 
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <AlertDialog />
     </Suspense>
   )
 }

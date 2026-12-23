@@ -1,6 +1,31 @@
 import { api } from '../store'
+import type { CreateServiceRequest, Service, ServicesQuery, UpdateServiceRequest } from '../types/serviceTypes'
+import type { ItemResponse, PaginatedResponse } from '../types/sharedTypes'
 
-/** ServiceController (ServiceCatalog feature). Its endpoints are added when the feature is built. */
+/** ServiceController (ServiceCatalog feature). Sub-services are sent and saved inside their service. */
 export const serviceApi = api.injectEndpoints({
-  endpoints: () => ({}),
+  endpoints: (build) => ({
+    getServices: build.query<PaginatedResponse<Service>, ServicesQuery>({
+      query: (params) => ({ url: 'services', params }),
+      providesTags: ['Service'],
+    }),
+    createService: build.mutation<Service, CreateServiceRequest>({
+      query: (body) => ({ url: 'services', method: 'POST', body }),
+      transformResponse: (response: ItemResponse<Service>) => response.data,
+      invalidatesTags: ['Service'],
+    }),
+    updateService: build.mutation<Service, UpdateServiceRequest>({
+      query: ({ service_id, ...body }) => ({ url: `services/${service_id}`, method: 'PATCH', body }),
+      transformResponse: (response: ItemResponse<Service>) => response.data,
+      // Leads, deals and loss reasons show the name of their service.
+      invalidatesTags: ['Service', 'Lead', 'Deal', 'LossReason'],
+    }),
+    // Refused while a lead or a loss reason uses the service, so no other list changes.
+    deleteService: build.mutation<void, number>({
+      query: (serviceId) => ({ url: `services/${serviceId}`, method: 'DELETE' }),
+      invalidatesTags: ['Service'],
+    }),
+  }),
 })
+
+export const { useGetServicesQuery, useCreateServiceMutation, useUpdateServiceMutation, useDeleteServiceMutation } = serviceApi

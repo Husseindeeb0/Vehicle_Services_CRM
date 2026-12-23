@@ -6,8 +6,10 @@ use App\Features\Reminders\Models\Reminder;
 use App\Features\Reminders\Requests\StoreReminderRequest;
 use App\Features\Reminders\Requests\UpdateReminderRequest;
 use App\Features\Reminders\Services\ReminderService;
+use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class ReminderController
 {
@@ -15,17 +17,14 @@ class ReminderController
         protected ReminderService $reminderService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(PaginatedRequest $request): AnonymousResourceCollection
     {
         $clientId = $request->query('client_id');
         $onlyPending = $request->boolean('pending');
 
-        return response()->json([
-            'data' => $this->reminderService->getAll(
-                $clientId ? (int) $clientId : null,
-                $onlyPending
-            ),
-        ], 200);
+        return JsonResource::collection(
+            $this->reminderService->getAll($clientId ? (int) $clientId : null, $onlyPending)
+        );
     }
 
     public function store(StoreReminderRequest $request): JsonResponse

@@ -4,8 +4,10 @@ namespace App\Features\WhatsApp\Controllers;
 
 use App\Features\WhatsApp\Requests\StoreWhatsAppMessageRequest;
 use App\Features\WhatsApp\Services\WhatsAppService;
+use App\Shared\Pagination\PaginatedRequest;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Resources\Json\JsonResource;
 
 class WhatsAppMessageController
 {
@@ -13,13 +15,11 @@ class WhatsAppMessageController
         protected WhatsAppService $whatsAppService
     ) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(PaginatedRequest $request): AnonymousResourceCollection
     {
         $clientId = $request->query('client_id');
 
-        return response()->json([
-            'data' => $this->whatsAppService->getMessages($clientId ? (int) $clientId : null),
-        ], 200);
+        return JsonResource::collection($this->whatsAppService->getMessages($clientId ? (int) $clientId : null));
     }
 
     public function store(StoreWhatsAppMessageRequest $request): JsonResponse

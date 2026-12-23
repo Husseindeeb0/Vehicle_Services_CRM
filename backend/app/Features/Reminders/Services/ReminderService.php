@@ -3,11 +3,19 @@
 namespace App\Features\Reminders\Services;
 
 use App\Features\Reminders\Models\Reminder;
-use Illuminate\Database\Eloquent\Collection;
+use App\Shared\Pagination\PaginationService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class ReminderService
 {
-    public function getAll(?int $clientId = null, bool $onlyPending = false): Collection
+    public function __construct(
+        protected PaginationService $paginationService
+    ) {}
+
+    /**
+     * One page of reminders, the earliest first: all, or one client's, or only those not done yet.
+     */
+    public function getAll(?int $clientId = null, bool $onlyPending = false): LengthAwarePaginator
     {
         $query = Reminder::with('client')->orderBy('remind_at');
 
@@ -19,7 +27,7 @@ class ReminderService
             $query->whereNull('done_at');
         }
 
-        return $query->get();
+        return $this->paginationService->paginate($query);
     }
 
     public function create(array $data): Reminder

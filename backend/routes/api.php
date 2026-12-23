@@ -11,7 +11,7 @@ use App\Features\WhatsApp\Controllers\WhatsAppMessageController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('auth')->group(function () {
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
@@ -36,3 +36,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('whatsapp-messages', [WhatsAppMessageController::class, 'index']);
     Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store']);
 });
+
+// The features that have their own routes.php: Statuses, ServiceCatalog, LossReasons, Leads and Deals.
+foreach (glob(app_path('Features/*/routes.php')) as $featureRoutes) {
+    require $featureRoutes;
+}
