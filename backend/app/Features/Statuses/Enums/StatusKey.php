@@ -13,4 +13,6 @@ enum StatusKey: string
     case Won = 'won';
     // Lead: needs a loss reason.
     case Lost = 'lost';
+    // Deal: no expiry notifications.
+    case Cancelled = 'cancelled';
 }

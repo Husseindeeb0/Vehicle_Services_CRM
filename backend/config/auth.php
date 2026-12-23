@@ -1,6 +1,6 @@
 <?php
 
-use App\Features\Admins\Models\Admin;
+use App\Features\Auth\Models\Admin;
 
 return [
 

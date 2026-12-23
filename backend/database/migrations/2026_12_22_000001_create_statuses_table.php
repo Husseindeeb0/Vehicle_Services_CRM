@@ -13,12 +13,12 @@ return new class extends Migration
             // StatusType: client, lead or deal.
             $table->string('type', 20)->index();
             $table->string('name', 50);
-            $table->string('color', 20)->nullable();
-            // StatusKey: marks the statuses the code relies on (blocked, won, lost), so renaming them changes nothing.
+            // Hexadecimal, such as #22C55E.
+            $table->string('color', 7)->nullable();
+            // StatusKey: marks the statuses the code relies on (blocked, won, lost, cancelled), so renaming them changes nothing.
             $table->string('system_key', 20)->nullable()->unique();
             // The status given to new records of this type.
             $table->boolean('is_default')->default(false);
-            $table->boolean('is_active')->default(true);
             $table->timestamps();
 
             $table->unique(['type', 'name']);
