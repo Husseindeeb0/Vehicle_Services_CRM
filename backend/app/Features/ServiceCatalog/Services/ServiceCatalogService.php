@@ -38,6 +38,14 @@ class ServiceCatalogService
     }
 
     /**
+     * Returns one service with its sub-services, inactive ones included. The lead form uses it to offer them.
+     */
+    public function getService(Service $service): Service
+    {
+        return $service->load('subServices');
+    }
+
+    /**
      * Adds a service together with its sub-services, if it has any.
      */
     public function createService(CreateServiceData $data): Service

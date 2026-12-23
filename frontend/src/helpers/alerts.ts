@@ -7,8 +7,9 @@
 interface ConfirmTexts {
   title: string
   message: string
-  /** The red button. */
   confirmLabel: string
+  /** False for a question about something good: a blue button instead of a red one. */
+  isDanger?: boolean
 }
 
 export interface Alert {
@@ -17,6 +18,7 @@ export interface Alert {
   /** Only for "confirm". */
   title?: string
   confirmLabel?: string
+  isDanger?: boolean
   close: (confirmed: boolean) => void
 }
 

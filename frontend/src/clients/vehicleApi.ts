@@ -1,6 +1,7 @@
 import { api } from '../store'
 import type { PageQuery, PaginatedResponse } from '../types/sharedTypes'
 import type { Vehicle } from './clientApi'
+import { pageOptions } from './pageOptions'
 
 export interface StoreVehiclePayload {
   client_id: number
@@ -19,6 +20,13 @@ export const vehicleApi = api.injectEndpoints({
   endpoints: (builder) => ({
     getVehicles: builder.query<PaginatedResponse<Vehicle>, PageQuery & { client_id?: number }>({
       query: (params) => ({ url: '/vehicles', params }),
+      providesTags: ['Vehicle'],
+    }),
+
+    // The vehicles of one client for the dropdown: the next page is added while scrolling.
+    getVehicleOptions: builder.infiniteQuery<PaginatedResponse<Vehicle>, { client_id: number; search: string }, number>({
+      infiniteQueryOptions: pageOptions,
+      query: ({ queryArg, pageParam }) => ({ url: '/vehicles', params: { client_id: queryArg.client_id, search: queryArg.search || undefined, page: pageParam } }),
       providesTags: ['Vehicle'],
     }),
 
@@ -52,6 +60,7 @@ export const vehicleApi = api.injectEndpoints({
 
 export const {
   useGetVehiclesQuery,
+  useGetVehicleOptionsInfiniteQuery,
   useCreateVehicleMutation,
   useUpdateVehicleMutation,
   useDeleteVehicleMutation,

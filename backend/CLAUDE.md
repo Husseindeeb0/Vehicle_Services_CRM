@@ -102,7 +102,7 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 
 ## Lead rules (built)
 - `closed_at` null = open. The system sets it when a lead is won or lost and clears it when reopened. `due_date` is the
-  deadline, optional. A late open lead only shows `is_overdue` (filter `?overdue=true`): it never becomes lost by itself.
+  deadline, optional. A late open lead only shows `is_overdue` (filter `?overdue=true`; `?is_open=` true or false): it never becomes lost by itself.
 - One open lead per vehicle, service and sub-service; without a vehicle, per client. Closed leads do not count, so next
   year's renewal is a new lead. Two different sub-services are two leads.
 - The vehicle belongs to the client, the sub-service to the service. Both must be active when chosen; old leads keep them.

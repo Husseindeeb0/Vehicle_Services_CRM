@@ -62,6 +62,7 @@ class ServicesTest extends TestCase
         $id = $this->addService('Insurance')->service_id;
 
         $this->getJson('/api/services')->assertUnauthorized();
+        $this->getJson("/api/services/{$id}")->assertUnauthorized();
         $this->postJson('/api/services', [])->assertUnauthorized();
         $this->patchJson("/api/services/{$id}", [])->assertUnauthorized();
         $this->deleteJson("/api/services/{$id}")->assertUnauthorized();
@@ -84,6 +85,18 @@ class ServicesTest extends TestCase
         $this->getJson('/api/services?is_active=false')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.name', 'Inspection');
         $this->getJson('/api/services?is_active=&search=')->assertOk()->assertJsonPath('meta.total', 3);
         $this->getJson('/api/services?is_active=maybe&page=0')->assertJsonValidationErrors(['is_active', 'page']);
+    }
+
+    public function test_one_service_comes_with_all_its_sub_services(): void
+    {
+        $id = $this->addService('Insurance', ['Compulsory', 'Comprehensive'])->service_id;
+        $this->getSubService('Comprehensive')->update(['is_active' => false]);
+
+        $this->asAdmin()->getJson("/api/services/{$id}")->assertOk()
+            ->assertJsonPath('data.name', 'Insurance')
+            ->assertJsonPath('data.sub_services.0.name', 'Compulsory')
+            ->assertJsonPath('data.sub_services.1.is_active', false);
+        $this->getJson('/api/services/999')->assertNotFound();
     }
 
     public function test_add_a_service_with_and_without_sub_services(): void

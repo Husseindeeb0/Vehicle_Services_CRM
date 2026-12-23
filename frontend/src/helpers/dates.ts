@@ -24,3 +24,17 @@ export function formatDateTime(value?: string | null): string {
 export function formatDay(value?: string | null): string {
   return value ? value.slice(0, 10) : '—'
 }
+
+/** The day of a moment, in the admin's own timezone. For a value that is only a day, use formatDay. */
+export function formatLocalDay(value?: string | null): string {
+  return value ? toDateTimeLocal(value).slice(0, 10) : '—'
+}
+
+/** From today to a day such as 2026-12-25: 0 = today, negative = it has passed. */
+export function daysUntil(day: string): number {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  // Rounded, because a day with a clock change does not have 24 hours.
+  return Math.round((new Date(`${day}T00:00`).getTime() - today.getTime()) / 86_400_000)
+}

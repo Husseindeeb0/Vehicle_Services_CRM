@@ -4,7 +4,7 @@ import ScrollOptions from '../../common/ScrollOptions'
 import ScrollSelect from '../../common/ScrollSelect'
 
 interface ClientSelectProps {
-  value: Client | null
+  value: Pick<Client, 'full_name' | 'phone'> | null
   onChange: (client: Client | null) => void
   /** Makes "no client" a choice, such as "All clients" in a filter. */
   noneText?: string

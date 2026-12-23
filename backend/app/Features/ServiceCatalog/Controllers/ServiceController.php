@@ -28,6 +28,11 @@ class ServiceController
         return ServiceResource::collection($this->serviceCatalogService->getServices($request->search(), $request->isActive()));
     }
 
+    public function show(Service $service): ServiceResource
+    {
+        return new ServiceResource($this->serviceCatalogService->getService($service));
+    }
+
     public function store(StoreServiceRequest $request): JsonResponse
     {
         $service = $this->serviceCatalogService->createService(CreateServiceData::fromRequest($request));
