@@ -280,6 +280,13 @@ class WhatsAppService
         } elseif ($leadId !== null) {
             $lead = Lead::with(['vehicle', 'service', 'deal'])->findOrFail($leadId);
             $deal = $lead->deal;
+        } else {
+            // When sent from Clients/Templates without a specific lead or deal, fall back to the client's latest lead/deal.
+            $lead = $client->leads()
+                ->with(['vehicle', 'service', 'deal'])
+                ->latest('lead_id')
+                ->first();
+            $deal = $lead?->deal;
         }
 
         if ($lead !== null && (int) $lead->client_id !== (int) $client->client_id) {

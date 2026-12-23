@@ -34,7 +34,7 @@ class Client extends Model
     protected function casts(): array
     {
         return [
-            'follow_up_date' => 'date',
+            'follow_up_date' => 'date:Y-m-d',
             'welcome_sent_at' => 'datetime',
             'archived_at' => 'datetime',
         ];
