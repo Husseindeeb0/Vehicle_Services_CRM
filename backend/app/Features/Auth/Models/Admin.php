@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Features\Admins\Models;
+namespace App\Features\Auth\Models;
 
 use Database\Factories\AdminFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
