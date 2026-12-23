@@ -1,6 +1,38 @@
 <?php
 
-// Load the routes of every feature.
-foreach (glob(app_path('Features/*/routes.php')) as $featureRoutes) {
-    require $featureRoutes;
-}
+use App\Features\Auth\Controllers\AdminController;
+use App\Features\Auth\Controllers\AuthController;
+use App\Features\Clients\Controllers\ClientController;
+use App\Features\Clients\Controllers\VehicleController;
+use App\Features\Reminders\Controllers\AdminNotificationController;
+use App\Features\Reminders\Controllers\ReminderController;
+use App\Features\WhatsApp\Controllers\MessageTemplateController;
+use App\Features\WhatsApp\Controllers\WhatsAppMessageController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('auth')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/me', [AuthController::class, 'me']);
+        Route::post('/logout', [AuthController::class, 'logout']);
+    });
+});
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::apiResource('admins', AdminController::class)->except(['update']);
+    Route::apiResource('clients', ClientController::class);
+    Route::apiResource('vehicles', VehicleController::class);
+    Route::apiResource('reminders', ReminderController::class);
+    Route::patch('reminders/{reminder}/done', [ReminderController::class, 'markAsDone']);
+
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [AdminNotificationController::class, 'index']);
+        Route::patch('/read-all', [AdminNotificationController::class, 'markAllAsRead']);
+        Route::patch('/{notification}/read', [AdminNotificationController::class, 'markAsRead']);
+    });
+
+    Route::apiResource('message-templates', MessageTemplateController::class);
+    Route::get('whatsapp-messages', [WhatsAppMessageController::class, 'index']);
+    Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store']);
+});

@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Features\Reminders\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreReminderRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'client_id' => ['required', 'integer', 'exists:clients,client_id'],
+            'title' => ['required', 'string', 'max:191'],
+            'note' => ['nullable', 'string'],
+            'remind_at' => ['required', 'date'],
+        ];
+    }
+}
