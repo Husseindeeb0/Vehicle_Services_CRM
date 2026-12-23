@@ -22,6 +22,7 @@ class Deal extends Model
         'amount',
         'invoice_sent_at',
         'expires_at',
+        'cancel_reason',
         'notes',
     ];
 

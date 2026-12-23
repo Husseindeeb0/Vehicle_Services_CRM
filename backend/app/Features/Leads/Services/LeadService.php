@@ -52,13 +52,7 @@ class LeadService
         $query = Lead::query()
             // Loaded together, so the list does not run extra queries for each lead (N+1).
             ->with(self::RELATIONS)
-            // The search conditions are grouped, or their "or" would also cancel the other filters.
-            ->when($search !== null, fn ($query) => $query->where(
-                fn ($query) => $query
-                    ->whereRelation('client', 'full_name', 'like', '%'.$search.'%')
-                    ->orWhereRelation('client', 'phone', 'like', '%'.$search.'%')
-                    ->orWhereRelation('vehicle', 'plate_number', 'like', '%'.$search.'%'),
-            ))
+            ->when($search !== null, fn ($query) => $query->matching($search))
             ->when($clientId !== null, fn ($query) => $query->where('client_id', $clientId))
             ->when($serviceId !== null, fn ($query) => $query->where('service_id', $serviceId))
             ->when($statusId !== null, fn ($query) => $query->where('status_id', $statusId))

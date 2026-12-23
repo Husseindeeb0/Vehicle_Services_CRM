@@ -115,6 +115,16 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - Deleted only without a deal and without WhatsApp messages sent from it (`whatsapp_messages.lead_id`, any purpose).
 - Every change locks the client's row first, so two requests at once cannot save a duplicate or convert twice.
 
+## Deal rules (built)
+- No create endpoint (only `POST /leads/{id}/convert`) and no delete endpoint: a deal is cancelled instead.
+- Editable: status, amount, invoice, `expires_at`, notes. The client, vehicle and service come from the lead.
+- The invoice is one column, `invoice_sent_at`: null = not sent. The API has `is_invoice_sent` for the checkbox; ticking
+  saves the time, unticking clears it. No second true/false column: the two could contradict each other.
+- Cancelled needs a `cancel_reason` (free text, not a loss reason). Any other status clears it.
+- The lead stays won when its deal is cancelled. If the office wants it to become lost later, change
+  `DealService->updateDeal`.
+- Leads and deals share `Lead::matching()` (search) and `LeadResource::getClientAndService()`.
+
 ## For the WhatsApp feature (not built yet)
 A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
 admin can undo a confirmation: delete the row (and clear `clients.welcome_sent_at` for a welcome), as if it was never

@@ -10,6 +10,8 @@ use App\Features\ServiceCatalog\Models\Service;
 use App\Features\ServiceCatalog\Models\SubService;
 use App\Features\Statuses\Models\Status;
 use App\Features\WhatsApp\Models\WhatsAppMessage;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -44,6 +46,21 @@ class Lead extends Model
             'due_date' => 'date',
             'closed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Leads whose client's name, phone or plate number contains the text. Also used to search deals.
+     *
+     * @param  Builder<Lead>  $query
+     */
+    #[Scope]
+    protected function matching(Builder $query, string $search): void
+    {
+        // Grouped, or the "or" would also cancel the other filters of the list.
+        $query->where(fn (Builder $query) => $query
+            ->whereRelation('client', 'full_name', 'like', '%'.$search.'%')
+            ->orWhereRelation('client', 'phone', 'like', '%'.$search.'%')
+            ->orWhereRelation('vehicle', 'plate_number', 'like', '%'.$search.'%'));
     }
 
     /**
