@@ -17,7 +17,7 @@ interface ClientRowProps {
 export default function ClientRow({ client, onEdit, onWhatsApp, onArchive }: ClientRowProps) {
   return (
     <tr className={`border-b border-line last:border-b-0 hover:bg-slate-50 ${client.archived_at ? 'bg-slate-50 opacity-60' : ''}`}>
-      <td className="px-4 py-3.5">
+      <td className="px-4 py-3.5 wrap-anywhere">
         <Link to={`/clients/${client.client_id}`} className="font-semibold text-blue-600 hover:underline">
           {client.full_name}
         </Link>
@@ -34,7 +34,7 @@ export default function ClientRow({ client, onEdit, onWhatsApp, onArchive }: Cli
       <td className="px-4 py-3.5">
         <Badge>{client.status?.name ?? `Status #${client.status_id}`}</Badge>
       </td>
-      <td className="px-4 py-3.5 whitespace-nowrap">{formatDay(client.follow_up_date)}</td>
+      <td data-label="Follow-up:" className="px-4 py-3.5 whitespace-nowrap">{formatDay(client.follow_up_date)}</td>
       <td className="px-4 py-3.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <Link to={`/clients/${client.client_id}`} className={buttonClass({ variant: 'secondary', size: 'small' })}>

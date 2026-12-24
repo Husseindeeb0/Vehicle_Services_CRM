@@ -6,7 +6,7 @@ export interface LeadForm extends Pick<Lead, 'loss_reason'> {
   client: ClientAndService['client'] | null
   vehicle: ClientAndService['vehicle']
   service: ClientAndService['service'] | null
-  sub_service_id: number | null
+  sub_service: ClientAndService['sub_service']
   status_id: number | null
   amount: string
   due_date: string
@@ -24,7 +24,7 @@ export function validateLead(form: LeadForm, { isLost, needsSubService }: LeadRu
   return {
     client: form.client === null ? 'Choose a client.' : undefined,
     service: form.service === null ? 'Choose a service.' : undefined,
-    sub_service_id: needsSubService && form.sub_service_id === null ? 'Choose one of the sub-services.' : undefined,
+    sub_service: needsSubService && form.sub_service === null ? 'Choose one of the sub-services.' : undefined,
     status_id: form.status_id === null ? 'Choose a status.' : undefined,
     loss_reason: isLost && form.loss_reason === null ? 'Choose the reason why this lead was lost.' : undefined,
     amount: optionalAmount(form.amount),

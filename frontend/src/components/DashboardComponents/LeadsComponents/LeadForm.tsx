@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useCreateLeadMutation, useUpdateLeadMutation } from '../../../clients/leadApi'
-import { useGetServiceQuery } from '../../../clients/serviceApi'
+import { useGetSubServiceOptionsInfiniteQuery } from '../../../clients/serviceApi'
 import { showError, showSuccess } from '../../../helpers/alerts'
 import { getLeadForm, getLeadPayload } from '../../../helpers/leadForm'
 import { pickChanges } from '../../../helpers/pickChanges'
@@ -35,18 +35,17 @@ export default function LeadForm({ lead, statuses, onClose }: LeadFormProps) {
   const [createLead, { isLoading: isCreating }] = useCreateLeadMutation()
   const [updateLead, { isLoading: isUpdating }] = useUpdateLeadMutation()
   const serviceId = form.service?.service_id
-  // currentData, not data: the sub-services of the previous service must not stay while the new one loads.
-  const { currentData: service } = useGetServiceQuery(serviceId ?? 0, { skip: serviceId === undefined })
+  // The dropdown's own first page: it also says whether the service has any. currentData, not data: the answer for the
+  // previous service must not stay while the new one loads.
+  const { currentData: subServices } = useGetSubServiceOptionsInfiniteQuery({ service_id: serviceId ?? 0, search: '' }, { skip: serviceId === undefined })
 
   const set = (values: Partial<LeadFormValues>) => setForm({ ...form, ...values })
   const isLostStatus = (statusId: number | null) => statuses.find((status) => status.status_id === statusId)?.system_key === 'lost'
   const isLost = isLostStatus(form.status_id)
-  const savedSubServiceId = lead?.sub_service?.sub_service_id ?? null
-  // The inactive one that this lead already has stays a choice.
-  const subServices = service?.sub_services.filter((option) => option.is_active || option.sub_service_id === savedSubServiceId) ?? []
+  const hasSubServices = (subServices?.pages[0].meta.total ?? 0) > 0
   // As in the backend: an old lead without a sub-service can still be edited after its service got some.
-  const isServiceChanged = serviceId !== lead?.service.service_id || form.sub_service_id !== savedSubServiceId
-  const needsSubService = isServiceChanged && subServices.some((option) => option.is_active)
+  const isOldWithoutOne = lead !== null && lead.sub_service === null && lead.service.service_id === serviceId
+  const needsSubService = hasSubServices && !isOldWithoutOne
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -91,11 +90,12 @@ export default function LeadForm({ lead, statuses, onClose }: LeadFormProps) {
 
         <FormField label="Service *" error={errors.service} isGroup>
           {/* Another service has other sub-services, and its own loss reasons. */}
-          <ServiceSelect value={form.service} onlyActive onChange={(chosen) => set({ service: chosen, sub_service_id: null, loss_reason: null })} />
+          <ServiceSelect value={form.service} onlyActive onChange={(chosen) => set({ service: chosen, sub_service: null, loss_reason: null })} />
         </FormField>
-        {subServices.length > 0 && (
-          <FormField label={needsSubService ? 'Sub-service *' : 'Sub-service'} error={errors.sub_service_id}>
-            <SubServiceSelect options={subServices} value={form.sub_service_id} isInvalid={Boolean(errors.sub_service_id)} onChange={(subServiceId) => set({ sub_service_id: subServiceId })} />
+        {/* Also for the inactive one that this lead already has. */}
+        {serviceId !== undefined && (hasSubServices || form.sub_service) && (
+          <FormField label={needsSubService ? 'Sub-service *' : 'Sub-service'} error={errors.sub_service} isGroup>
+            <SubServiceSelect serviceId={serviceId} value={form.sub_service} noneText={needsSubService ? undefined : 'No sub-service'} onChange={(subService) => set({ sub_service: subService })} />
           </FormField>
         )}
 

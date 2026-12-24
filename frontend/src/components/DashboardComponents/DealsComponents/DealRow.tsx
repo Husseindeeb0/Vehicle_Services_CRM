@@ -1,9 +1,7 @@
 import { MessageCircle, Pencil } from 'lucide-react'
 import { formatAmount } from '../../../helpers/amounts'
-import { formatLocalDay } from '../../../helpers/dates'
 import type { Deal } from '../../../types/dealTypes'
 import type { Status } from '../../../types/statusTypes'
-import Badge from '../../common/Badge'
 import IconButton from '../../common/IconButton'
 import ClientAndServiceCells from '../LeadsComponents/ClientAndServiceCells'
 import RecordStatusCell from '../LeadsComponents/RecordStatusCell'
@@ -27,11 +25,7 @@ export default function DealRow({ deal, statuses, onStatusChange, onEdit, onWhat
       <ClientAndServiceCells record={deal} />
       <RecordStatusCell label={`Status of ${name}`} status={deal.status} options={statuses} reason={deal.cancel_reason} onChange={onStatusChange} />
       <td className="px-4 py-3 whitespace-nowrap">{formatAmount(deal.amount)}</td>
-      <td className="px-4 py-3 whitespace-nowrap">
-        <Badge tone={deal.is_invoice_sent ? 'green' : 'gray'}>{deal.is_invoice_sent ? 'Sent' : 'Not sent'}</Badge>
-        {deal.is_invoice_sent && <p className="mt-1 text-xs text-muted">{formatLocalDay(deal.invoice_sent_at)}</p>}
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      <td data-label="Expires:" className="px-4 py-3 whitespace-nowrap">
         <DealExpiry deal={deal} />
       </td>
       <td className="px-4 py-3 whitespace-nowrap">

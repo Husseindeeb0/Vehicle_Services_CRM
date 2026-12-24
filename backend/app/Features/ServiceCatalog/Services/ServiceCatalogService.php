@@ -38,7 +38,7 @@ class ServiceCatalogService
     }
 
     /**
-     * Returns one service with its sub-services, inactive ones included. The lead form uses it to offer them.
+     * Returns one service with its sub-services, inactive ones included.
      */
     public function getService(Service $service): Service
     {

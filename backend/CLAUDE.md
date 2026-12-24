@@ -79,7 +79,8 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - `StatusSeeder` adds the 12 starting statuses. Every installation runs it, and running it again changes nothing.
 
 ## Service rules (built)
-- Sub-services have no endpoints of their own: they are saved inside their service, by one controller. A sent
+- Sub-services are saved inside their service. Their only own endpoint is `GET /services/{id}/sub-services`, the pages of
+  the lead form's dropdown (`search`, `is_active`). A sent
   `sub_services` is the whole new list: with an ID = edit, without = add, left out = remove. Not sent = unchanged.
 - A service is deleted only while no lead or loss reason uses it, a sub-service only while no lead does. Otherwise 409
   with the reason; the admin can deactivate it instead.

@@ -6,7 +6,7 @@ import type { Service } from '../../../types/serviceTypes'
 import Input from '../../common/Input'
 import PagedList from '../../common/PagedList'
 import Select from '../../common/Select'
-import TableHead from '../../common/TableHead'
+import Table from '../../common/Table'
 import ServiceSelect from '../ServiceCatalogComponents/ServiceSelect'
 import LossReasonRow from './LossReasonRow'
 
@@ -54,14 +54,11 @@ export default function LossReasonsTable({ onEdit }: { onEdit: (lossReason: Loss
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText={isFiltered ? 'Nothing found.' : 'No loss reasons yet. Add the first one.'}>
         {(lossReasons) => (
-          <table className="w-full text-left text-sm">
-            <TableHead columns={['Reason', 'Used for', 'State', 'Actions']} />
-            <tbody>
-              {lossReasons.map((lossReason) => (
-                <LossReasonRow key={lossReason.loss_reason_id} lossReason={lossReason} onEdit={() => onEdit(lossReason)} />
-              ))}
-            </tbody>
-          </table>
+          <Table columns={['Reason', 'Used for', 'State', 'Actions']}>
+            {lossReasons.map((lossReason) => (
+              <LossReasonRow key={lossReason.loss_reason_id} lossReason={lossReason} onEdit={() => onEdit(lossReason)} />
+            ))}
+          </Table>
         )}
       </PagedList>
       <p className="mt-3 text-sm text-muted">A reason that lost leads already use cannot be deleted. Deactivate it instead: old leads keep it, and newly lost leads cannot choose it.</p>

@@ -76,7 +76,7 @@ export default function LeadRow({ lead, statuses, onStatusChange, onEdit, onWhat
         onChange={onStatusChange}
       />
       <td className="px-4 py-3 whitespace-nowrap">{formatAmount(lead.amount)}</td>
-      <td className="px-4 py-3 whitespace-nowrap">
+      <td data-label="Due:" className="px-4 py-3 whitespace-nowrap">
         {formatDay(lead.due_date)}
         {lead.is_overdue && (
           <p className="mt-1">
@@ -88,13 +88,14 @@ export default function LeadRow({ lead, statuses, onStatusChange, onEdit, onWhat
         <div className="flex items-center whitespace-nowrap">
           {/* A lost lead has neither: it must be reopened first, by editing its status. */}
           {isOpen && (
-            <Button variant="successSoft" size="small" className="mr-1" disabled={isConverting} onClick={handleConvert}>
-              <Handshake size={14} /> Convert
+            <Button variant="successSoft" size="small" className="mr-1" title={`Convert ${name} to a deal`} aria-label={`Convert ${name} to a deal`} disabled={isConverting} onClick={handleConvert}>
+              {/* Only the icon while the table has little space. */}
+              <Handshake size={14} /> <span className="@max-4xl:hidden @max-2xl:inline">Convert</span>
             </Button>
           )}
           {deal_id !== null && (
-            <Button variant="secondary" size="small" className="mr-1" onClick={() => onOpenDeal(deal_id)}>
-              <Briefcase size={14} /> Open deal
+            <Button variant="secondary" size="small" className="mr-1" title={`Open the deal of ${name}`} aria-label={`Open the deal of ${name}`} onClick={() => onOpenDeal(deal_id)}>
+              <Briefcase size={14} /> <span className="@max-4xl:hidden @max-2xl:inline">Open deal</span>
             </Button>
           )}
           <IconButton label={`Send WhatsApp about ${name}`} onClick={onWhatsApp}>

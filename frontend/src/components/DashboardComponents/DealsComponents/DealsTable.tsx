@@ -7,7 +7,7 @@ import type { Service } from '../../../types/serviceTypes'
 import type { Status } from '../../../types/statusTypes'
 import PagedList from '../../common/PagedList'
 import Select from '../../common/Select'
-import TableHead from '../../common/TableHead'
+import Table from '../../common/Table'
 import RecordFilters from '../LeadsComponents/RecordFilters'
 import RecordWhatsAppModal from '../WhatsAppComponents/RecordWhatsAppModal'
 import DealFormModal from './DealFormModal'
@@ -69,14 +69,11 @@ export default function DealsTable() {
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText={isFiltered ? 'Nothing found.' : 'No deals yet. Convert a lead to get the first one.'}>
         {(deals) => (
-          <table className="w-full text-left text-sm">
-            <TableHead columns={['Client', 'Vehicle', 'Service', 'Status', 'Amount', 'Invoice', 'Expires', 'Actions']} />
-            <tbody>
-              {deals.map((deal) => (
-                <DealRow key={deal.deal_id} deal={deal} statuses={statuses} onStatusChange={(status) => setStatusChange({ deal, status })} onEdit={() => setEditingId(deal.deal_id)} onWhatsApp={() => setMessageFor(deal)} />
-              ))}
-            </tbody>
-          </table>
+          <Table columns={['Client', 'Service', 'Status', 'Amount', 'Expires', 'Actions']}>
+            {deals.map((deal) => (
+              <DealRow key={deal.deal_id} deal={deal} statuses={statuses} onStatusChange={(status) => setStatusChange({ deal, status })} onEdit={() => setEditingId(deal.deal_id)} onWhatsApp={() => setMessageFor(deal)} />
+            ))}
+          </Table>
         )}
       </PagedList>
 

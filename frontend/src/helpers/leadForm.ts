@@ -8,7 +8,7 @@ export function getLeadForm(lead: Lead | null, defaultStatusId: number | null): 
     client: lead?.client ?? null,
     vehicle: lead?.vehicle ?? null,
     service: lead?.service ?? null,
-    sub_service_id: lead?.sub_service?.sub_service_id ?? null,
+    sub_service: lead?.sub_service ?? null,
     status_id: lead?.status.status_id ?? defaultStatusId,
     loss_reason: lead?.loss_reason ?? null,
     amount: lead?.amount ?? '',
@@ -22,7 +22,7 @@ export function getLeadPayload(form: LeadForm, serviceId: number, statusId: numb
   return {
     vehicle_id: form.vehicle?.vehicle_id ?? null,
     service_id: serviceId,
-    sub_service_id: form.sub_service_id,
+    sub_service_id: form.sub_service?.sub_service_id ?? null,
     status_id: statusId,
     loss_reason_id: form.loss_reason?.loss_reason_id ?? null,
     amount: toAmount(form.amount),

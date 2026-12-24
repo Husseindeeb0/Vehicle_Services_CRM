@@ -4,7 +4,7 @@ import { useArchiveClient } from '../../../hooks/useArchiveClient'
 import { usePagedSearch } from '../../../hooks/usePagedSearch'
 import Input from '../../common/Input'
 import PagedList from '../../common/PagedList'
-import TableHead from '../../common/TableHead'
+import Table from '../../common/Table'
 import SendWhatsAppModal from '../WhatsAppComponents/SendWhatsAppModal'
 import ClientRow from './ClientRow'
 
@@ -47,14 +47,11 @@ export default function ClientsTable({ showArchived, onShowArchivedChange, onEdi
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText="No clients found.">
         {(clients) => (
-          <table className="w-full text-left text-sm">
-            <TableHead columns={['Client', 'Phone', 'Vehicle', 'Status', 'Follow-up', 'Actions']} />
-            <tbody>
-              {clients.map((client) => (
-                <ClientRow key={client.client_id} client={client} onEdit={() => onEdit(client)} onWhatsApp={() => setWhatsAppClient(client)} onArchive={() => archive(client)} />
-              ))}
-            </tbody>
-          </table>
+          <Table columns={['Client', 'Phone', 'Vehicle', 'Status', 'Follow-up', 'Actions']}>
+            {clients.map((client) => (
+              <ClientRow key={client.client_id} client={client} onEdit={() => onEdit(client)} onWhatsApp={() => setWhatsAppClient(client)} onArchive={() => archive(client)} />
+            ))}
+          </Table>
         )}
       </PagedList>
 

@@ -6,6 +6,7 @@ import { showError, showSuccess } from '../../../helpers/alerts'
 import IconButton from '../../common/IconButton'
 import ListMessage from '../../common/ListMessage'
 import Loader from '../../common/Loader'
+import Table from '../../common/Table'
 import StatusBadge from './StatusBadge'
 
 interface StatusesTableProps {
@@ -41,46 +42,37 @@ export default function StatusesTable({ type, onEdit, onDelete }: StatusesTableP
 
   return (
     <section aria-label="Statuses">
-      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-line text-muted">
-            <tr>
-              <th className="px-4 py-3 font-medium">Status</th>
-              <th className="px-4 py-3 font-medium">Kind</th>
-              <th className="px-4 py-3 text-right font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {statuses.map((status) => {
-              const isSystem = status.system_key !== null
+      <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+        <Table columns={['Status', 'Kind', 'Actions']}>
+          {statuses.map((status) => {
+            const isSystem = status.system_key !== null
 
-              return (
-                <tr key={status.status_id} className="border-b border-line last:border-0">
-                  <td className="px-4 py-3">
-                    <StatusBadge status={status} />
-                  </td>
-                  <td className="px-4 py-3 text-muted">{isSystem ? 'System' : status.is_default ? 'Default' : 'Custom'}</td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
-                    {/* The backend refuses these for system statuses and the default, so they are not offered. */}
-                    {!isSystem && !status.is_default && (
-                      <>
-                        <IconButton label={`Make ${status.name} the default`} disabled={isUpdating} onClick={() => handleMakeDefault(status)}>
-                          <Star size={18} />
-                        </IconButton>
-                        <IconButton label={`Delete ${status.name}`} className="hover:text-danger" onClick={() => onDelete(status)}>
-                          <Trash size={18} />
-                        </IconButton>
-                      </>
-                    )}
-                    <IconButton label={`Edit ${status.name}`} onClick={() => onEdit(status)}>
-                      <Pencil size={18} />
-                    </IconButton>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+            return (
+              <tr key={status.status_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
+                <td className="px-4 py-3">
+                  <StatusBadge status={status} />
+                </td>
+                <td className="px-4 py-3 text-muted">{isSystem ? 'System' : status.is_default ? 'Default' : 'Custom'}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {/* The backend refuses these for system statuses and the default, so they are not offered. */}
+                  {!isSystem && !status.is_default && (
+                    <>
+                      <IconButton label={`Make ${status.name} the default`} disabled={isUpdating} onClick={() => handleMakeDefault(status)}>
+                        <Star size={18} />
+                      </IconButton>
+                      <IconButton label={`Delete ${status.name}`} className="hover:text-danger" onClick={() => onDelete(status)}>
+                        <Trash size={18} />
+                      </IconButton>
+                    </>
+                  )}
+                  <IconButton label={`Edit ${status.name}`} onClick={() => onEdit(status)}>
+                    <Pencil size={18} />
+                  </IconButton>
+                </td>
+              </tr>
+            )
+          })}
+        </Table>
       </div>
       <p className="mt-3 text-sm text-muted">
         Every new {type} starts with the default status. System statuses can only be renamed and recolored, because the system relies on them.

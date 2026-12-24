@@ -18,16 +18,17 @@ interface RecordStatusCellProps {
 /** The status of a lead or deal. It looks like StatusBadge, but another status can be chosen in it. */
 export default function RecordStatusCell({ label, status, options, reason, onChange }: RecordStatusCellProps) {
   return (
-    <td className="max-w-64 px-4 py-3">
+    <td className="max-w-52 px-4 py-3">
       {options.length === 0 ? (
         <span className="whitespace-nowrap">
           <StatusBadge status={status} />
         </span>
       ) : (
-        <span className="relative inline-flex items-center">
-          <span aria-hidden className="pointer-events-none absolute left-3 size-2.5 rounded-full bg-slate-300" style={{ backgroundColor: status.color ?? undefined }} />
+        <span className="relative inline-flex max-w-full items-center">
+          <span aria-hidden className="pointer-events-none absolute left-2.5 size-2 rounded-full bg-slate-300" style={{ backgroundColor: status.color ?? undefined }} />
           <select
             aria-label={label}
+            title={status.name}
             value={status.status_id}
             onChange={(event) => {
               const chosen = options.find((option) => option.status_id === Number(event.target.value))
@@ -35,7 +36,7 @@ export default function RecordStatusCell({ label, status, options, reason, onCha
                 onChange(chosen)
               }
             }}
-            className="field-sizing-content cursor-pointer appearance-none rounded-full border border-line bg-surface py-1 pr-7 pl-7.5 text-sm font-medium transition-colors hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary-soft"
+            className="field-sizing-content max-w-full cursor-pointer appearance-none truncate rounded-full border border-line bg-surface py-0.5 pr-6 pl-6 text-xs font-medium transition-colors hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary-soft"
           >
             {options.map((option) => (
               <option key={option.status_id} value={option.status_id}>
@@ -43,10 +44,15 @@ export default function RecordStatusCell({ label, status, options, reason, onCha
               </option>
             ))}
           </select>
-          <ChevronDown aria-hidden size={14} className="pointer-events-none absolute right-2.5 text-muted" />
+          <ChevronDown aria-hidden size={14} className="pointer-events-none absolute right-2 text-muted" />
         </span>
       )}
-      {reason && <p className="mt-1 line-clamp-2 text-xs break-words text-muted">{reason}</p>}
+      {/* One line, so a long reason does not make the row bigger. The edit window shows all of it. */}
+      {reason && (
+        <p title={reason} className="mt-1 truncate text-xs text-muted">
+          {reason}
+        </p>
+      )}
     </td>
   )
 }

@@ -7,7 +7,7 @@ import type { Service } from '../../../types/serviceTypes'
 import type { Status } from '../../../types/statusTypes'
 import PagedList from '../../common/PagedList'
 import Select from '../../common/Select'
-import TableHead from '../../common/TableHead'
+import Table from '../../common/Table'
 import DealFormModal from '../DealsComponents/DealFormModal'
 import RecordWhatsAppModal from '../WhatsAppComponents/RecordWhatsAppModal'
 import LeadRow from './LeadRow'
@@ -99,14 +99,11 @@ export default function LeadsTable({ onEdit }: { onEdit: (lead: Lead) => void })
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText={getEmptyText()}>
         {(leads) => (
-          <table className="w-full text-left text-sm">
-            <TableHead columns={['Client', 'Vehicle', 'Service', 'Status', 'Amount', 'Due date', 'Actions']} />
-            <tbody>
-              {leads.map((lead) => (
-                <LeadRow key={lead.lead_id} lead={lead} statuses={statuses} onStatusChange={(status) => setStatusChange({ lead, status })} onEdit={() => onEdit(lead)} onWhatsApp={() => setMessageFor(lead)} onOpenDeal={setOpenDealId} />
-              ))}
-            </tbody>
-          </table>
+          <Table columns={['Client', 'Service', 'Status', 'Amount', 'Due date', 'Actions']}>
+            {leads.map((lead) => (
+              <LeadRow key={lead.lead_id} lead={lead} statuses={statuses} onStatusChange={(status) => setStatusChange({ lead, status })} onEdit={() => onEdit(lead)} onWhatsApp={() => setMessageFor(lead)} onOpenDeal={setOpenDealId} />
+            ))}
+          </Table>
         )}
       </PagedList>
 

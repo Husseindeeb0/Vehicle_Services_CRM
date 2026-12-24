@@ -22,6 +22,11 @@ export interface ServicesQuery {
 
 export type ServiceOptionsQuery = Pick<ServicesQuery, 'search' | 'is_active'>
 
+export interface SubServiceOptionsQuery {
+  service_id: number
+  search: string
+}
+
 /** null = a new one. */
 export interface SubServiceRequest {
   sub_service_id: number | null

@@ -63,6 +63,7 @@ class ServicesTest extends TestCase
 
         $this->getJson('/api/services')->assertUnauthorized();
         $this->getJson("/api/services/{$id}")->assertUnauthorized();
+        $this->getJson("/api/services/{$id}/sub-services")->assertUnauthorized();
         $this->postJson('/api/services', [])->assertUnauthorized();
         $this->patchJson("/api/services/{$id}", [])->assertUnauthorized();
         $this->deleteJson("/api/services/{$id}")->assertUnauthorized();
@@ -97,6 +98,23 @@ class ServicesTest extends TestCase
             ->assertJsonPath('data.sub_services.0.name', 'Compulsory')
             ->assertJsonPath('data.sub_services.1.is_active', false);
         $this->getJson('/api/services/999')->assertNotFound();
+    }
+
+    public function test_the_sub_services_of_one_service_are_paginated_searched_and_filtered(): void
+    {
+        config(['pagination.per_page' => 2]);
+        $url = "/api/services/{$this->addService('Insurance', ['Truck', 'Compulsory', 'Bus'])->service_id}/sub-services";
+        // Another service's sub-services never appear.
+        $this->addService('Licence', ['Renewal']);
+        $this->getSubService('Bus')->update(['is_active' => false]);
+        $this->asAdmin();
+
+        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.name', 'Bus')
+            ->assertJsonPath('data.1.name', 'Compulsory');
+        $this->getJson("{$url}?page=2")->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Truck');
+        $this->getJson("{$url}?is_active=true&search=u")->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.name', 'Compulsory');
+        $this->getJson('/api/services/999/sub-services')->assertNotFound();
     }
 
     public function test_add_a_service_with_and_without_sub_services(): void
