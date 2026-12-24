@@ -6,7 +6,7 @@ export type MessagePurpose = 'welcome' | 'follow_up' | 'reminder'
 
 export interface MessageTemplate {
   message_template_id: number
-  purpose: MessagePurpose
+  purpose?: MessagePurpose | null
   name: string
   body: string
   is_active: boolean
@@ -20,7 +20,7 @@ export interface MessageTemplatesQuery extends PageQuery {
 }
 
 export interface StoreMessageTemplatePayload {
-  purpose: MessagePurpose
+  purpose?: MessagePurpose | null
   name: string
   body: string
   is_active?: boolean
@@ -37,12 +37,12 @@ export const messageTemplateApi = api.injectEndpoints({
       providesTags: ['MessageTemplate'],
     }),
 
-    // The active templates of one purpose for the dropdown: the next page is added while scrolling.
-    getTemplateOptions: builder.infiniteQuery<PaginatedResponse<MessageTemplate>, { purpose: MessagePurpose; search: string }, number>({
+    // All templates for the dropdown: the next page is added while scrolling.
+    getTemplateOptions: builder.infiniteQuery<PaginatedResponse<MessageTemplate>, { search: string }, number>({
       infiniteQueryOptions: pageOptions,
       query: ({ queryArg, pageParam }) => ({
         url: '/message-templates',
-        params: { purpose: queryArg.purpose, search: queryArg.search || undefined, is_active: true, page: pageParam },
+        params: { search: queryArg.search || undefined, page: pageParam },
       }),
       providesTags: ['MessageTemplate'],
     }),

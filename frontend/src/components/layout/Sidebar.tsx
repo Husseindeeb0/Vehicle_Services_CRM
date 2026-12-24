@@ -4,6 +4,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Clock,
+  FileBarChart2,
   MessageSquare,
   Tags,
   Target,
@@ -36,6 +37,7 @@ const mainLinks: SidebarLinkItem[] = [
   { to: '/leads', label: 'Leads', icon: Target },
   { to: '/deals', label: 'Deals', icon: Briefcase },
   { to: '/reminders', label: 'Reminders', icon: Clock },
+  { to: '/reports', label: 'Reports', icon: FileBarChart2 },
 ]
 
 const settingsLinks: SidebarLinkItem[] = [

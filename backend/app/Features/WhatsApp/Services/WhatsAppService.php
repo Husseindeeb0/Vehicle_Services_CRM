@@ -56,9 +56,14 @@ class WhatsAppService
 
     public function deleteTemplate(MessageTemplate $template): void
     {
-        // Used templates stay as history for logged messages; deactivate instead.
+        // System templates (welcome, follow_up) can be edited, never deleted.
+        if ($template->system_key !== null) {
+            abort(409, "\"{$template->name}\" is a system template, so it cannot be deleted. You can edit it instead.");
+        }
+
+        // Used templates stay as history for logged messages.
         if ($template->messages()->exists()) {
-            abort(409, 'This template has already been used in sent messages. Disable it instead.');
+            abort(409, 'This template has already been used in sent messages and cannot be deleted.');
         }
 
         $template->delete();
@@ -101,9 +106,14 @@ class WhatsAppService
     {
         $client = Client::with(['status', 'vehicles'])->findOrFail($data['client_id']);
         $this->ensureClientCanReceiveMessages($client);
-        // Already here, before WhatsApp opens: after sending it would be too late.
-        $this->ensureNoFollowUpToday($client, $data['purpose'] ?? null);
         $template = $this->getActiveTemplate($data['message_template_id'] ?? null);
+        $resolvedPurpose = $data['purpose'] ?? $template?->system_key ?? $template?->purpose?->value;
+
+        // Already here, before WhatsApp opens: after sending it would be too late.
+        if ($resolvedPurpose === MessagePurpose::Welcome->value && $client->welcome_sent_at !== null) {
+            abort(409, "A welcome message was already sent to \"{$client->full_name}\".");
+        }
+        $this->ensureNoFollowUpToday($client, $resolvedPurpose);
 
         [$lead, $deal] = $this->resolveLeadAndDeal(
             $client,
@@ -142,13 +152,18 @@ class WhatsAppService
 
             $this->ensureClientCanReceiveMessages($client);
 
-            $isWelcome = ($data['purpose'] ?? null) === MessagePurpose::Welcome->value;
+            $template = $this->getActiveTemplate($data['message_template_id'] ?? null);
+            $resolvedPurpose = $data['purpose'] ?? $template?->system_key ?? $template?->purpose?->value;
+            if ($resolvedPurpose !== null) {
+                $data['purpose'] = $resolvedPurpose;
+            }
+
+            $isWelcome = $resolvedPurpose === MessagePurpose::Welcome->value;
             if ($isWelcome && $client->welcome_sent_at !== null) {
                 abort(409, "A welcome message was already sent to \"{$client->full_name}\".");
             }
 
-            $this->ensureNoFollowUpToday($client, $data['purpose'] ?? null);
-            $this->getActiveTemplate($data['message_template_id'] ?? null);
+            $this->ensureNoFollowUpToday($client, $resolvedPurpose);
 
             [$lead, $deal] = $this->resolveLeadAndDeal(
                 $client,
@@ -199,7 +214,10 @@ class WhatsAppService
      */
     public function renderBody(string $body, Client $client, ?Lead $lead = null, ?Deal $deal = null): string
     {
-        $vehicle = $lead?->vehicle ?? $client->vehicles->first();
+        $vehicle = $lead?->vehicle;
+        if ($vehicle === null && $client->vehicles->count() === 1) {
+            $vehicle = $client->vehicles->first();
+        }
         $plate = $vehicle
             ? trim(implode(' ', array_filter([$vehicle->plate_code, $vehicle->plate_number])))
             : '';
@@ -209,13 +227,21 @@ class WhatsAppService
             ?? $lead?->deal?->expires_at?->toDateString()
             ?? '';
 
-        return strtr($body, [
+        $replacements = [
             '{name}' => $client->full_name,
             '{client_name}' => $client->full_name,
-            '{plate_number}' => $plate,
-            '{service}' => $serviceName,
-            '{expires_at}' => $expiresAt,
-        ]);
+        ];
+        if ($plate !== '') {
+            $replacements['{plate_number}'] = $plate;
+        }
+        if ($serviceName !== '') {
+            $replacements['{service}'] = $serviceName;
+        }
+        if ($expiresAt !== '') {
+            $replacements['{expires_at}'] = $expiresAt;
+        }
+
+        return strtr($body, $replacements);
     }
 
     private function ensureClientCanReceiveMessages(Client $client): void

@@ -16,7 +16,7 @@ class UpdateMessageTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'purpose' => ['sometimes', Rule::enum(MessagePurpose::class)],
+            'purpose' => ['sometimes', 'nullable', Rule::enum(MessagePurpose::class)],
             'name' => ['sometimes', 'string', 'max:100'],
             'body' => ['sometimes', 'string'],
             'is_active' => ['sometimes', 'boolean'],

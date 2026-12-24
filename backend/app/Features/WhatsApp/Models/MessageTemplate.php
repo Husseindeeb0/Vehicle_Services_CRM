@@ -17,6 +17,7 @@ class MessageTemplate extends Model
 
     protected $fillable = [
         'purpose',
+        'system_key',
         'name',
         'body',
         'is_active',

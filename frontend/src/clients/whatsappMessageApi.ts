@@ -8,7 +8,7 @@ export interface WhatsAppMessage {
   client_id: number
   lead_id?: number | null
   message_template_id?: number | null
-  purpose: MessagePurpose
+  purpose?: MessagePurpose | null
   phone: string
   body: string
   created_at?: string
@@ -45,7 +45,7 @@ export interface StoreWhatsAppMessagePayload {
   client_id: number
   lead_id?: number | null
   message_template_id?: number | null
-  purpose: MessagePurpose
+  purpose?: MessagePurpose | null
   phone: string
   body: string
 }

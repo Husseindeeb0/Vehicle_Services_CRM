@@ -16,7 +16,7 @@ class StoreMessageTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'purpose' => ['required', Rule::enum(MessagePurpose::class)],
+            'purpose' => ['sometimes', 'nullable', Rule::enum(MessagePurpose::class)],
             'name' => ['required', 'string', 'max:100'],
             'body' => ['required', 'string'],
             'is_active' => ['sometimes', 'boolean'],

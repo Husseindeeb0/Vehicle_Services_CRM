@@ -5,10 +5,8 @@ import { formatDateTime } from '../../../helpers/dates'
 import { buildWhatsAppUrl } from '../../../helpers/whatsapp'
 import { getErrorMessage } from '../../../store'
 import { confirmAction, showError } from '../../../helpers/alerts'
-import Badge from '../../common/Badge'
 import Button from '../../common/Button'
 import { buttonClass } from '../../../helpers/buttonClass'
-import { MESSAGE_PURPOSES } from '../../../constants/messagePurposes'
 
 interface MessageCardProps {
   message: WhatsAppMessage
@@ -19,13 +17,12 @@ interface MessageCardProps {
 /** A message the admin confirmed as sent. */
 export default function MessageCard({ message, showClient }: MessageCardProps) {
   const [undoMessage] = useUndoWhatsAppMessageMutation()
-  const purpose = MESSAGE_PURPOSES[message.purpose]
   const clientName = message.client?.full_name ?? `Client #${message.client_id}`
 
   const handleUndo = async () => {
     const confirmed = await confirmAction({
       title: 'Undo Sent Confirmation',
-      message: `Remove this logged ${purpose.label.toLowerCase()} message for "${clientName}"?`,
+      message: `Remove this logged WhatsApp message for "${clientName}"?`,
       confirmLabel: 'Undo Confirmation',
     })
     if (!confirmed) {
@@ -43,7 +40,6 @@ export default function MessageCard({ message, showClient }: MessageCardProps) {
     <article className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line bg-surface px-4.5 py-4">
       <div className="flex min-w-55 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <Badge tone={purpose.tone}>{purpose.label}</Badge>
           {showClient && (
             <Link to={`/clients/${message.client_id}`} className="font-semibold text-blue-600 hover:underline">
               {clientName}
