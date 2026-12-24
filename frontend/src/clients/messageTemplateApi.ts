@@ -7,6 +7,8 @@ export type MessagePurpose = 'welcome' | 'follow_up' | 'reminder'
 export interface MessageTemplate {
   message_template_id: number
   purpose?: MessagePurpose | null
+  /** Only the fixed templates have one. The rules use it, so they can be edited but not deleted. */
+  system_key?: 'welcome' | 'follow_up' | null
   name: string
   body: string
   is_active: boolean
@@ -37,12 +39,12 @@ export const messageTemplateApi = api.injectEndpoints({
       providesTags: ['MessageTemplate'],
     }),
 
-    // All templates for the dropdown: the next page is added while scrolling.
-    getTemplateOptions: builder.infiniteQuery<PaginatedResponse<MessageTemplate>, { search: string }, number>({
+    // The active templates for the dropdown: the next page is added while scrolling.
+    getTemplateOptions: builder.infiniteQuery<PaginatedResponse<MessageTemplate>, { search: string; system_key?: 'welcome' }, number>({
       infiniteQueryOptions: pageOptions,
       query: ({ queryArg, pageParam }) => ({
         url: '/message-templates',
-        params: { search: queryArg.search || undefined, page: pageParam },
+        params: { search: queryArg.search || undefined, system_key: queryArg.system_key, is_active: true, page: pageParam },
       }),
       providesTags: ['MessageTemplate'],
     }),

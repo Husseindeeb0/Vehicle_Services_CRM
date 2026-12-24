@@ -36,9 +36,9 @@ Tell the user which points apply, how they are handled and what is still open.
 - ServiceCatalog: services and optional sub-services.
 - Statuses: one table for clients, leads and deals, separated by a type.
 - LossReasons: editable reasons for lost leads, optionally linked to a service.
-- WhatsApp: message templates (welcome, follow-up, reminder) and a record of sent messages.
+- WhatsApp: message templates (two fixed ones, welcome and follow-up, and the admin's own) and a record of sent messages.
 - Leads, Deals, Reminders.
-- Reports: reads the other features' data, no tables of its own. Built: deals. Later: clients and services.
+- Reports: reads the other features' data, no tables of its own. Built: deals and clients. Later: services.
 
 ## Tables (table: feature)
 admins: Auth. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
@@ -53,7 +53,7 @@ Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id`
 - The expiry date is on the deal, optional, entered by hand.
 - Blocked clients get no new leads, deals, messages or reminders.
 - WhatsApp opens a `wa.me` link and the admin presses send. No WhatsApp API.
-- Reminders notify the admin through a daily scheduled task, never the client.
+- Reminders notify the admin through a scheduled check every 5 minutes (a reminder has an exact hour), never the client.
 - Reports are their own feature, one page per report, with every detail. The normal tables stay short because of them.
 - Rules use `statuses.system_key` (blocked, won, lost, cancelled), never a status name. The seeder creates these rows; the
   admin can rename and recolor them, but never sees or sets the key. Statuses the admin adds have a null key.
@@ -62,7 +62,7 @@ Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id`
 - Clients are archived (`archived_at`), never deleted. Services, sub-services, loss reasons and
   templates are deleted only while unused, else `is_active = false`: old records must keep them. Statuses have no `is_active`.
 - The welcome message sets `clients.welcome_sent_at`; a second one is refused.
-- `admin_notifications.dedupe_key` is unique, so the daily check never repeats a notification.
+- `admin_notifications.dedupe_key` is unique, so the scheduled check never repeats a notification.
 - Amounts are US dollars, no currency column. Phone numbers are not unique (families share them).
 - Database: MySQL `vehicle_services_crm`. Tests use in-memory SQLite (phpunit.xml).
 
@@ -127,7 +127,10 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
   `DealService->updateDeal`.
 - Leads and deals share `Lead::matching()` (search) and `LeadResource::getClientAndService()`.
 
-## Report rules (built: deals)
+## Report rules (built: deals, clients)
+- Client report: one client at a time, on the screen only. Its deals and leads come from `GET /deals` and `GET /leads` with
+  `client_id`; `GET /reports/clients/{client}/services` counts all leads and deals of each service in the database, never
+  from the rows of an open page.
 - `GET /reports/deals`, `/summary` and `/export` take the same filters and start from the same query
   (`DealReportService->filter`), so the screen, the totals and the file always agree.
 - `date_type` says which date `date_from` and `date_to` are about: deal (converted, the default), expiry or invoice. Both
@@ -136,26 +139,45 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - Excel: `ExcelService` (package `openspout/openspout`, needs PHP 8.4+) works for every report. All matching deals, not one
   page. Text is never read as a formula (`detectFormulas: false`): keep it, or a note could run code in Excel.
 
+## WhatsApp message rules (built)
+Checked in `WhatsAppService->checkMessage`, the same when WhatsApp opens (`prepare`) and when the message is saved.
+- The template decides the rules, by `message_templates.system_key` (welcome, follow_up), never by its name or by a
+  `purpose` from the client. The admin can rename and edit a fixed template, but not delete it. Every other template has
+  no key and no special rule.
+- Welcome: with or without a lead, once per client. Only the fixed template counts: a text the admin typed never does.
+- Follow-up: once per client a day.
+- Every template except the welcome needs a lead (`lead_id`; a deal is chosen through its lead).
+- A message can be about an open lead or an active deal (`Lead::openOrWithActiveDeal`, `Deal::active`: not cancelled, not
+  expired). Lost leads and cancelled or expired deals are refused. `GET /whatsapp-messages/leads?client_id=` lists the
+  allowed ones for the dropdown.
+- "General" is no lead and a typed text. Its placeholders are filled from the newest open lead or active deal, never from a
+  closed one, and it is saved without a lead.
+- A placeholder without a value is refused, so a client never receives "{service}".
+
+## Seeders
+- `DatabaseSeeder` runs what every installation needs, also `MessageTemplateSeeder` (the two fixed templates). In a database
+  from before the keys it gives the key to the existing template instead of adding a second one.
+- `DemoDataSeeder` is sample data: 20 clients with a year of leads, deals, reminders and messages. Run alone with
+  `php artisan db:seed --class=DemoDataSeeder`. It skips clients it already added and refuses to run in production.
+
 ## Auth, Clients, Reminders and WhatsApp (the teammate builds and fixes these)
 Do not change these features without asking. Added to them, with permission:
 - The shared pagination, and the filters the pages need because one page of a list no longer holds everything:
   clients `search`, `include_archived`, `follow_up_due`; vehicles `search`, `client_id`; reminders `search`, `client_id`,
-  `state` (pending, overdue, done); templates `search`, `purpose`, `is_active`; messages `search`, `client_id`, `purpose`.
+  `state` (pending, overdue, done); templates `search`, `purpose`, `system_key`, `is_active`; messages `search`, `client_id`, `purpose`.
 - `GET /clients/{id}` also has `vehicles_count`, `reminders_count` and `whatsapp_messages_count`, for the tabs.
 - The login limit, 5 attempts per minute (`throttle:login`, `config/rate_limits.php`).
 - Input limits equal to the database columns.
 - A vehicle that a lead uses cannot be deleted (409). A plate (letter + number) is registered only once (409).
 - A client only takes a client status (422).
-- `POST /whatsapp-messages/prepare` takes the `purpose` too, so a second follow-up on the same day is refused before
-  WhatsApp opens, not only when it is saved.
 - Two expiry alerts per deal, `AdminNotificationService::DEAL_EXPIRY_ALERT_DAYS`. A deal that is already closer than 7
   days gets only the second one.
 
 Rules the finished features must follow:
 - Login uses the Sanctum session cookie, not a token: the frontend is set up for it.
-- A **reminder** is a note the admin writes for themselves; a **notification** is an alert in the bell, created only by a
-  daily check; a **reminder template** is a WhatsApp text for the client.
-- The daily check creates `admin_notifications` for follow-up dates and open reminders whose day has come, and for deals
+- A **reminder** is a note the admin writes for themselves; a **notification** is an alert in the bell, created only by the
+  scheduled check; a **reminder template** is a WhatsApp text for the client.
+- The scheduled check creates `admin_notifications` for follow-up dates and open reminders whose day has come, and for deals
   30 and 7 days before `expires_at`. It never sends a message or saves one as sent. `dedupe_key` stops repeats.
 - A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
   admin can undo it: delete the row (and clear `clients.welcome_sent_at` for a welcome). Then the lead can be deleted again.

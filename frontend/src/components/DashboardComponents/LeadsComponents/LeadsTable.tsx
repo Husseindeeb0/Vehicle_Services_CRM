@@ -107,7 +107,7 @@ export default function LeadsTable({ onEdit }: { onEdit: (lead: Lead) => void })
         )}
       </PagedList>
 
-      <RecordWhatsAppModal record={messageFor && { clientId: messageFor.client.client_id, leadId: messageFor.lead_id }} purpose="follow_up" onClose={() => setMessageFor(null)} />
+      <RecordWhatsAppModal record={messageFor && { clientId: messageFor.client.client_id, leadId: messageFor.lead_id }} onClose={() => setMessageFor(null)} />
       <LeadStatusModal change={statusChange} onClose={() => setStatusChange(null)} />
       <DealFormModal dealId={openDealId} onClose={() => setOpenDealId(null)} />
     </section>

@@ -19,7 +19,7 @@ export interface AdminNotification {
   updated_at?: string
   client?: Client | null
   reminder?: Reminder | null
-  deal?: { deal_id: number; [key: string]: unknown } | null
+  deal?: { deal_id: number; lead_id: number; [key: string]: unknown } | null
 }
 
 export interface CheckNotificationsResponse {

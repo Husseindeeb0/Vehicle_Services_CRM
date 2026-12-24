@@ -33,9 +33,12 @@ export default function TemplateRow({ template, onEdit }: { template: MessageTem
           <Button variant="secondary" size="small" onClick={onEdit}>
             <Pencil size={13} /> Edit
           </Button>
-          <Button variant="dangerSoft" size="small" onClick={handleDelete}>
-            <Trash2 size={13} /> Delete
-          </Button>
+          {/* The backend refuses to delete the fixed templates, so it is not offered. */}
+          {!template.system_key && (
+            <Button variant="dangerSoft" size="small" onClick={handleDelete}>
+              <Trash2 size={13} /> Delete
+            </Button>
+          )}
         </div>
       </td>
     </tr>

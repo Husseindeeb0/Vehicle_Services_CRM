@@ -55,12 +55,7 @@ export default function ClientsTable({ showArchived, onShowArchivedChange, onEdi
         )}
       </PagedList>
 
-      <SendWhatsAppModal
-        open={whatsAppClient !== null}
-        onClose={() => setWhatsAppClient(null)}
-        client={whatsAppClient}
-        initialPurpose={whatsAppClient?.welcome_sent_at ? 'follow_up' : 'welcome'}
-      />
+      <SendWhatsAppModal open={whatsAppClient !== null} onClose={() => setWhatsAppClient(null)} client={whatsAppClient} />
     </section>
   )
 }

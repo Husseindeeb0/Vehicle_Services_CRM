@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([StatusSeeder::class, LossReasonSeeder::class]);
+        $this->call([StatusSeeder::class, LossReasonSeeder::class, MessageTemplateSeeder::class]);
 
         Admin::factory()->create([
             'name' => 'Test Admin',

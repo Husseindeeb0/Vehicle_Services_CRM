@@ -3,7 +3,6 @@
 namespace App\Features\WhatsApp\Services;
 
 use App\Features\Clients\Models\Client;
-use App\Features\Deals\Models\Deal;
 use App\Features\Leads\Models\Lead;
 use App\Features\Statuses\Enums\StatusKey;
 use App\Features\WhatsApp\Enums\MessagePurpose;
@@ -11,6 +10,7 @@ use App\Features\WhatsApp\Models\MessageTemplate;
 use App\Features\WhatsApp\Models\WhatsAppMessage;
 use App\Shared\Pagination\PaginationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class WhatsAppService
@@ -20,15 +20,19 @@ class WhatsAppService
     ) {}
 
     /**
-     * One page of templates, newest first. Can be limited to one purpose, or to active or inactive ones. The search looks
-     * in the name and text.
+     * One page of templates, newest first. Can be limited to one purpose, to one fixed template, or to active or inactive
+     * ones. The search looks in the name and text.
      */
-    public function getTemplates(?MessagePurpose $purpose = null, ?bool $isActive = null, ?string $search = null): LengthAwarePaginator
+    public function getTemplates(?MessagePurpose $purpose = null, ?bool $isActive = null, ?string $search = null, ?MessagePurpose $systemKey = null): LengthAwarePaginator
     {
         $query = MessageTemplate::latest('message_template_id');
 
         if ($purpose) {
             $query->where('purpose', $purpose);
+        }
+
+        if ($systemKey) {
+            $query->where('system_key', $systemKey);
         }
 
         if ($isActive !== null) {
@@ -97,37 +101,43 @@ class WhatsAppService
     }
 
     /**
-     * Resolves template placeholders from real DB records so the admin sees and opens
-     * a ready-to-send wa.me message with client, vehicle, service, and expiry filled in.
+     * One page of what a message to this client can be about, newest first: open leads, and leads whose deal is active. The
+     * search looks in the service name and plate number.
+     */
+    public function getMessageLeads(int $clientId, ?string $search = null): LengthAwarePaginator
+    {
+        $query = $this->messageLeads($clientId)->with(['client', 'subService']);
+
+        if ($search) {
+            // Grouped, or the "or" would also cancel the other filters.
+            $query->where(fn ($query) => $query
+                ->whereRelation('service', 'name', 'like', '%'.$search.'%')
+                ->orWhereRelation('vehicle', 'plate_number', 'like', '%'.$search.'%'));
+        }
+
+        return $this->paginationService->paginate($query);
+    }
+
+    /**
+     * Fills the template, or the text the admin wrote, with the real client, vehicle, service and expiry date. Nothing is
+     * saved. Refuses everything that logSentMessage refuses, because after sending it would be too late.
      *
      * @return array{client_id: int, lead_id: int|null, message_template_id: int|null, phone: string, body: string, wa_url: string}
      */
     public function prepareMessage(array $data): array
     {
         $client = Client::with(['status', 'vehicles'])->findOrFail($data['client_id']);
-        $this->ensureClientCanReceiveMessages($client);
         $template = $this->getActiveTemplate($data['message_template_id'] ?? null);
-        $resolvedPurpose = $data['purpose'] ?? $template?->system_key ?? $template?->purpose?->value;
+        $lead = $this->checkMessage($client, $template, $data['lead_id'] ?? null);
 
-        // Already here, before WhatsApp opens: after sending it would be too late.
-        if ($resolvedPurpose === MessagePurpose::Welcome->value && $client->welcome_sent_at !== null) {
-            abort(409, "A welcome message was already sent to \"{$client->full_name}\".");
-        }
-        $this->ensureNoFollowUpToday($client, $resolvedPurpose);
-
-        [$lead, $deal] = $this->resolveLeadAndDeal(
-            $client,
-            $data['lead_id'] ?? null,
-            $data['deal_id'] ?? null
-        );
-
-        $rawBody = $data['body'] ?? '';
-
-        if ($rawBody === '' && $template !== null) {
-            $rawBody = $template->body;
+        $writtenBody = $data['body'] ?? '';
+        $body = $this->renderBody($writtenBody === '' ? ($template->body ?? '') : $writtenBody, $client, $lead);
+        // The admin is about to open WhatsApp with their text. A template that was only chosen is still shown with what is
+        // missing, so they can write it themselves.
+        if ($writtenBody !== '') {
+            $this->refuseEmptyPlaceholders($body);
         }
 
-        $renderedBody = $this->renderBody($rawBody, $client, $lead, $deal);
         $digits = preg_replace('/\D+/', '', $client->phone) ?? '';
 
         return [
@@ -135,48 +145,33 @@ class WhatsAppService
             'lead_id' => $lead?->lead_id,
             'message_template_id' => $template?->message_template_id,
             'phone' => $client->phone,
-            'body' => $renderedBody,
-            'wa_url' => "https://wa.me/{$digits}?text=".rawurlencode($renderedBody),
+            'body' => $body,
+            'wa_url' => "https://wa.me/{$digits}?text=".rawurlencode($body),
         ];
     }
 
     /**
-     * Records a WhatsApp message after the admin manually confirms it was sent via wa.me.
+     * Records a WhatsApp message after the admin confirms it was sent. The template decides which rules it follows: a text
+     * the admin wrote alone is never counted as a welcome or a follow-up.
      */
     public function logSentMessage(array $data): WhatsAppMessage
     {
         return DB::transaction(function () use ($data) {
+            // Locked, so two requests at once cannot both save the only welcome.
             $client = Client::with(['status', 'vehicles'])
                 ->lockForUpdate()
                 ->findOrFail($data['client_id']);
 
-            $this->ensureClientCanReceiveMessages($client);
-
             $template = $this->getActiveTemplate($data['message_template_id'] ?? null);
-            $resolvedPurpose = $data['purpose'] ?? $template?->system_key ?? $template?->purpose?->value;
-            if ($resolvedPurpose !== null) {
-                $data['purpose'] = $resolvedPurpose;
-            }
+            $lead = $this->checkMessage($client, $template, $data['lead_id'] ?? null);
 
-            $isWelcome = $resolvedPurpose === MessagePurpose::Welcome->value;
-            if ($isWelcome && $client->welcome_sent_at !== null) {
-                abort(409, "A welcome message was already sent to \"{$client->full_name}\".");
-            }
+            $data['body'] = $this->renderBody($data['body'], $client, $lead);
+            $this->refuseEmptyPlaceholders($data['body']);
 
-            $this->ensureNoFollowUpToday($client, $resolvedPurpose);
+            $purpose = $this->getPurpose($template);
+            $message = WhatsAppMessage::create([...$data, 'purpose' => $purpose]);
 
-            [$lead, $deal] = $this->resolveLeadAndDeal(
-                $client,
-                $data['lead_id'] ?? null,
-                null
-            );
-
-            // Guarantee placeholders are always resolved from DB before persisting.
-            $data['body'] = $this->renderBody($data['body'], $client, $lead, $deal);
-
-            $message = WhatsAppMessage::create($data);
-
-            if ($isWelcome) {
+            if ($purpose === MessagePurpose::Welcome) {
                 $client->update(['welcome_sent_at' => now()]);
             }
 
@@ -209,39 +204,106 @@ class WhatsAppService
     }
 
     /**
-     * Replaces template placeholders ({name}, {client_name}, {plate_number}, {service}, {expires_at})
-     * using real database values.
+     * Replaces the placeholders ({name}, {client_name}, {plate_number}, {service}, {expires_at}) with the real values. One
+     * without a value stays in the text, so the admin sees what is missing.
+     *
+     * Without a lead ("General"), the client's newest open lead or active deal gives the values. A closed one never does:
+     * its service or date would be wrong.
      */
-    public function renderBody(string $body, Client $client, ?Lead $lead = null, ?Deal $deal = null): string
+    public function renderBody(string $body, Client $client, ?Lead $lead = null): string
     {
+        $lead ??= $this->messageLeads($client->client_id)->first();
+
         $vehicle = $lead?->vehicle;
+        // With several vehicles, nobody can know which one is meant.
         if ($vehicle === null && $client->vehicles->count() === 1) {
             $vehicle = $client->vehicles->first();
         }
-        $plate = $vehicle
-            ? trim(implode(' ', array_filter([$vehicle->plate_code, $vehicle->plate_number])))
-            : '';
 
-        $serviceName = $lead?->service?->name ?? '';
-        $expiresAt = $deal?->expires_at?->toDateString()
-            ?? $lead?->deal?->expires_at?->toDateString()
-            ?? '';
-
-        $replacements = [
+        $values = [
             '{name}' => $client->full_name,
             '{client_name}' => $client->full_name,
+            '{plate_number}' => $vehicle === null ? null : trim("{$vehicle->plate_code} {$vehicle->plate_number}"),
+            '{service}' => $lead?->service->name,
+            '{expires_at}' => $lead?->deal?->expires_at?->toDateString(),
         ];
-        if ($plate !== '') {
-            $replacements['{plate_number}'] = $plate;
+
+        return strtr($body, array_filter($values));
+    }
+
+    /**
+     * Refuses a text with a placeholder that has no value, or the client would receive "{service}".
+     */
+    private function refuseEmptyPlaceholders(string $body): void
+    {
+        if (preg_match('/\{(name|client_name|plate_number|service|expires_at)\}/', $body, $found)) {
+            abort(409, "There is no value for {$found[0]}. Write it yourself or remove it from the message.");
         }
-        if ($serviceName !== '') {
-            $replacements['{service}'] = $serviceName;
+    }
+
+    /**
+     * Every rule of a message. Returns the lead it is about, or null for "General".
+     */
+    private function checkMessage(Client $client, ?MessageTemplate $template, ?int $leadId): ?Lead
+    {
+        $this->ensureClientCanReceiveMessages($client);
+        $lead = $this->getMessageLead($client, $leadId);
+
+        $purpose = $this->getPurpose($template);
+        if ($purpose === MessagePurpose::Welcome && $client->welcome_sent_at !== null) {
+            abort(409, "A welcome message was already sent to \"{$client->full_name}\".");
         }
-        if ($expiresAt !== '') {
-            $replacements['{expires_at}'] = $expiresAt;
+        // A new client has no lead yet, so the welcome never needs one. The other templates are about a service.
+        if ($template !== null && $purpose !== MessagePurpose::Welcome && $lead === null) {
+            abort(409, "Choose the lead or deal that \"{$template->name}\" is about.");
+        }
+        $this->ensureNoFollowUpToday($client, $purpose);
+
+        return $lead;
+    }
+
+    /**
+     * What a template counts as. Only the fixed templates have a key and rules: the admin can rename them, and the rules
+     * stay. All other templates and written texts have none.
+     */
+    private function getPurpose(?MessageTemplate $template): ?MessagePurpose
+    {
+        return MessagePurpose::tryFrom($template->system_key ?? '');
+    }
+
+    /**
+     * The client's open leads and leads with an active deal, newest first.
+     *
+     * @return Builder<Lead>
+     */
+    private function messageLeads(int $clientId): Builder
+    {
+        return Lead::query()
+            ->openOrWithActiveDeal()
+            ->where('client_id', $clientId)
+            ->with(['vehicle', 'service', 'deal'])
+            ->latest('lead_id');
+    }
+
+    /**
+     * The chosen lead. Refused when it is another client's, and when it is lost or its deal was cancelled or has expired.
+     */
+    private function getMessageLead(Client $client, ?int $leadId): ?Lead
+    {
+        if ($leadId === null) {
+            return null;
         }
 
-        return strtr($body, $replacements);
+        if (! $client->leads()->whereKey($leadId)->exists()) {
+            abort(409, "This lead does not belong to \"{$client->full_name}\".");
+        }
+
+        $lead = $this->messageLeads($client->client_id)->find($leadId);
+        if ($lead === null) {
+            abort(409, 'This lead is lost, or its deal was cancelled or has expired, so no message can be sent about it.');
+        }
+
+        return $lead;
     }
 
     private function ensureClientCanReceiveMessages(Client $client): void
@@ -258,9 +320,9 @@ class WhatsAppService
     /**
      * One follow-up message per client a day. Undoing today's message allows another one.
      */
-    private function ensureNoFollowUpToday(Client $client, ?string $purpose): void
+    private function ensureNoFollowUpToday(Client $client, ?MessagePurpose $purpose): void
     {
-        if ($purpose !== MessagePurpose::FollowUp->value) {
+        if ($purpose !== MessagePurpose::FollowUp) {
             return;
         }
 
@@ -290,35 +352,5 @@ class WhatsAppService
         }
 
         return $template;
-    }
-
-    /**
-     * @return array{0: Lead|null, 1: Deal|null}
-     */
-    private function resolveLeadAndDeal(Client $client, ?int $leadId, ?int $dealId): array
-    {
-        $lead = null;
-        $deal = null;
-
-        if ($dealId !== null) {
-            $deal = Deal::with(['lead.vehicle', 'lead.service'])->findOrFail($dealId);
-            $lead = $deal->lead;
-        } elseif ($leadId !== null) {
-            $lead = Lead::with(['vehicle', 'service', 'deal'])->findOrFail($leadId);
-            $deal = $lead->deal;
-        } else {
-            // When sent from Clients/Templates without a specific lead or deal, fall back to the client's latest lead/deal.
-            $lead = $client->leads()
-                ->with(['vehicle', 'service', 'deal'])
-                ->latest('lead_id')
-                ->first();
-            $deal = $lead?->deal;
-        }
-
-        if ($lead !== null && (int) $lead->client_id !== (int) $client->client_id) {
-            abort(409, "This lead does not belong to \"{$client->full_name}\".");
-        }
-
-        return [$lead, $deal];
     }
 }

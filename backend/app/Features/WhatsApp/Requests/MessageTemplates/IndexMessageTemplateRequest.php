@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 class IndexMessageTemplateRequest extends PaginatedRequest
 {
     /**
-     * ?page= and ?search= from PaginatedRequest, and the optional ?purpose= and ?is_active=.
+     * ?page= and ?search= from PaginatedRequest, and the optional ?purpose=, ?system_key= and ?is_active=.
      *
      * @return array<string, mixed>
      */
@@ -18,6 +18,7 @@ class IndexMessageTemplateRequest extends PaginatedRequest
         return [
             ...parent::rules(),
             'purpose' => ['sometimes', 'nullable', Rule::enum(MessagePurpose::class)],
+            'system_key' => ['sometimes', 'nullable', Rule::enum(MessagePurpose::class)],
             // In an address a boolean is text: the frontend sends "true", which the boolean rule refuses.
             'is_active' => ['sometimes', 'nullable', Rule::in(['true', 'false', '1', '0'])],
         ];
@@ -26,6 +27,14 @@ class IndexMessageTemplateRequest extends PaginatedRequest
     public function purpose(): ?MessagePurpose
     {
         return $this->enum('purpose', MessagePurpose::class);
+    }
+
+    /**
+     * Only the fixed template with this key, such as "welcome".
+     */
+    public function systemKey(): ?MessagePurpose
+    {
+        return $this->enum('system_key', MessagePurpose::class);
     }
 
     /**

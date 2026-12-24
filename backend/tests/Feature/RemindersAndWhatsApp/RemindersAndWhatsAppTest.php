@@ -14,6 +14,7 @@ use App\Features\ServiceCatalog\Models\Service;
 use App\Features\Statuses\Enums\StatusKey;
 use App\Features\Statuses\Models\Status;
 use App\Features\WhatsApp\Models\MessageTemplate;
+use Database\Seeders\MessageTemplateSeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -180,14 +181,12 @@ class RemindersAndWhatsAppTest extends TestCase
             'status_id' => $leadStatusId,
         ]);
 
-        $templateRes = $this->postJson('/api/message-templates', [
-            'purpose' => 'welcome',
+        // Unused and without a key at first, so it can still be deleted at the end.
+        $templateId = $this->postJson('/api/message-templates', [
             'name' => 'Welcome Lead',
             'body' => 'Hello {client_name}, your car {plate_number} for {service} is registered!',
-            'is_active' => true,
-        ])->assertCreated();
-
-        $templateId = $templateRes->json('data.message_template_id');
+        ])->assertCreated()->json('data.message_template_id');
+        MessageTemplate::whereKey($templateId)->update(['system_key' => 'welcome']);
 
         // Prepare resolves placeholders from DB.
         $prep = $this->postJson('/api/whatsapp-messages/prepare', [
@@ -204,7 +203,6 @@ class RemindersAndWhatsAppTest extends TestCase
             'client_id' => $client->client_id,
             'lead_id' => $lead->lead_id,
             'message_template_id' => $templateId,
-            'purpose' => 'welcome',
             'phone' => $client->phone,
             'body' => 'Hello {client_name}, {service}!',
         ])->assertCreated();
@@ -215,7 +213,7 @@ class RemindersAndWhatsAppTest extends TestCase
         // Second welcome is refused with 409.
         $this->postJson('/api/whatsapp-messages', [
             'client_id' => $client->client_id,
-            'purpose' => 'welcome',
+            'message_template_id' => $templateId,
             'phone' => $client->phone,
             'body' => 'Duplicate welcome',
         ])->assertStatus(409);
@@ -229,7 +227,9 @@ class RemindersAndWhatsAppTest extends TestCase
         $this->assertNull($client->fresh()->welcome_sent_at);
         $this->assertDatabaseCount('whatsapp_messages', 0);
 
-        // Unused template can now be deleted cleanly.
+        // A fixed template is never deleted, another unused one is.
+        $this->deleteJson("/api/message-templates/{$templateId}")->assertStatus(409);
+        MessageTemplate::whereKey($templateId)->update(['system_key' => null]);
         $this->assertNotNull(MessageTemplate::find($templateId));
         $this->deleteJson("/api/message-templates/{$templateId}")->assertOk();
     }
@@ -270,29 +270,159 @@ class RemindersAndWhatsAppTest extends TestCase
         $this->assertSame(1, $countAlerts($addDeal(5)));
     }
 
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function addLead(Client $client, string $service, array $values = [], string $status = 'New'): Lead
+    {
+        return Lead::create([
+            'client_id' => $client->client_id,
+            'service_id' => Service::firstOrCreate(['name' => $service])->service_id,
+            'status_id' => Status::query()->where('type', 'lead')->where('name', $status)->valueOrFail('status_id'),
+            'closed_at' => in_array($status, ['Won', 'Lost'], true) ? now() : null,
+            ...$values,
+        ]);
+    }
+
+    private function addDeal(Client $client, string $service, ?string $expiresAt, string $status = 'In Progress'): Deal
+    {
+        return Deal::create([
+            'lead_id' => $this->addLead($client, $service, status: 'Won')->lead_id,
+            'status_id' => Status::query()->where('type', 'deal')->where('name', $status)->valueOrFail('status_id'),
+            'expires_at' => $expiresAt,
+        ]);
+    }
+
+    private function addClient(string $name): Client
+    {
+        return Client::create(['full_name' => $name, 'phone' => '1', 'status_id' => $this->activeClientStatusId()]);
+    }
+
     public function test_one_follow_up_message_a_day_and_only_active_templates(): void
     {
         $this->asAdmin();
-        $client = Client::create(['full_name' => 'Ali', 'phone' => '1', 'status_id' => $this->activeClientStatusId()]);
-        $message = ['client_id' => $client->client_id, 'purpose' => 'follow_up', 'phone' => '1', 'body' => 'Hello'];
+        $this->seed(MessageTemplateSeeder::class);
+        $client = $this->addClient('Ali');
+        $lead = $this->addLead($client, 'Insurance');
+        $followUp = MessageTemplate::firstWhere('system_key', 'follow_up');
+        $message = ['client_id' => $client->client_id, 'lead_id' => $lead->lead_id, 'message_template_id' => $followUp->message_template_id, 'phone' => '1', 'body' => 'Hello'];
         $refused = 'A follow-up message was already sent to "Ali" today.';
 
         $this->postJson('/api/whatsapp-messages/prepare', $message)->assertOk();
-        $first = $this->postJson('/api/whatsapp-messages', $message)->assertCreated()->json('data.whatsapp_message_id');
+        $first = $this->postJson('/api/whatsapp-messages', $message)->assertCreated()->assertJsonPath('data.purpose', 'follow_up')->json('data.whatsapp_message_id');
         $this->postJson('/api/whatsapp-messages/prepare', $message)->assertStatus(409)->assertJsonPath('message', $refused);
         $this->postJson('/api/whatsapp-messages', $message)->assertStatus(409)->assertJsonPath('message', $refused);
-        // Other purposes are not limited by it, and undoing it allows another one.
-        $this->postJson('/api/whatsapp-messages', [...$message, 'purpose' => 'reminder'])->assertCreated();
+
+        // Another template and a written text are not limited, also when the template was a follow-up before the keys.
+        $other = MessageTemplate::create(['purpose' => 'follow_up', 'name' => 'Missing documents', 'body' => 'Hi', 'is_active' => true]);
+        $withOther = [...$message, 'message_template_id' => $other->message_template_id];
+        $this->postJson('/api/whatsapp-messages', $withOther)->assertCreated()->assertJsonPath('data.purpose', null);
+        $this->postJson('/api/whatsapp-messages', [...$message, 'message_template_id' => null])->assertCreated();
+
+        // Undoing it allows another one, and so does the next day.
         $this->deleteJson("/api/whatsapp-messages/{$first}")->assertOk();
         $this->postJson('/api/whatsapp-messages', $message)->assertCreated();
         $this->travel(1)->days();
         $this->postJson('/api/whatsapp-messages', $message)->assertCreated();
 
-        $template = MessageTemplate::create(['purpose' => 'reminder', 'name' => 'Old', 'body' => 'Hi', 'is_active' => false]);
-        $withTemplate = [...$message, 'purpose' => 'reminder', 'message_template_id' => $template->message_template_id];
-        $this->postJson('/api/whatsapp-messages/prepare', $withTemplate)->assertStatus(409);
-        $this->postJson('/api/whatsapp-messages', $withTemplate)->assertStatus(409);
-        $template->update(['is_active' => true]);
-        $this->postJson('/api/whatsapp-messages', $withTemplate)->assertCreated();
+        $other->update(['is_active' => false]);
+        $this->postJson('/api/whatsapp-messages/prepare', $withOther)->assertStatus(409);
+        $this->postJson('/api/whatsapp-messages', $withOther)->assertStatus(409);
+    }
+
+    public function test_general_allows_only_the_welcome_template_or_a_written_text(): void
+    {
+        $this->asAdmin();
+        $this->seed(MessageTemplateSeeder::class);
+        $client = $this->addClient('New Client');
+        [$welcome, $followUp] = [MessageTemplate::firstWhere('system_key', 'welcome'), MessageTemplate::firstWhere('system_key', 'follow_up')];
+        $message = ['client_id' => $client->client_id, 'phone' => '1', 'body' => 'Welcome!'];
+
+        // A written "Welcome!" is only a text: the real welcome is still allowed after it, without any lead.
+        $this->postJson('/api/whatsapp-messages', $message)->assertCreated()->assertJsonPath('data.purpose', null);
+        $this->postJson('/api/whatsapp-messages', [...$message, 'message_template_id' => $followUp->message_template_id])
+            ->assertStatus(409)->assertJsonPath('message', 'Choose the lead or deal that "Follow-Up" is about.');
+        $withWelcome = [...$message, 'message_template_id' => $welcome->message_template_id];
+        $this->postJson('/api/whatsapp-messages', $withWelcome)->assertCreated()->assertJsonPath('data.purpose', 'welcome')->assertJsonPath('data.lead_id', null);
+        $this->assertNotNull($client->refresh()->welcome_sent_at);
+        $this->postJson('/api/whatsapp-messages/prepare', $withWelcome)->assertStatus(409);
+    }
+
+    public function test_placeholders_never_use_a_closed_lead_and_are_never_sent_empty(): void
+    {
+        $this->asAdmin();
+        $client = $this->addClient('Sara');
+        $this->addLead($client, 'Closed service', status: 'Lost');
+        $this->addDeal($client, 'Expired service', today()->subDay()->toDateString());
+        $message = ['client_id' => $client->client_id, 'phone' => '1', 'body' => '{client_name}: {service} until {expires_at}'];
+        $refused = 'There is no value for {service}. Write it yourself or remove it from the message.';
+
+        foreach (['/api/whatsapp-messages/prepare', '/api/whatsapp-messages'] as $url) {
+            $this->postJson($url, $message)->assertStatus(409)->assertJsonPath('message', $refused);
+        }
+        $this->assertDatabaseCount('whatsapp_messages', 0);
+
+        // With an active deal the same general text is filled, but the message stays the client's own.
+        $day = today()->addDays(5)->toDateString();
+        $this->addDeal($client, 'Insurance', $day);
+        $this->postJson('/api/whatsapp-messages', $message)->assertCreated()
+            ->assertJsonPath('data.body', "Sara: Insurance until {$day}")
+            ->assertJsonPath('data.lead_id', null);
+
+        // A template that was only chosen is shown with what is missing.
+        $lead = $this->addLead($client, 'Mecanique');
+        $template = MessageTemplate::create(['name' => 'Expiry', 'body' => '{service} until {expires_at}', 'is_active' => true]);
+        $this->postJson('/api/whatsapp-messages/prepare', ['client_id' => $client->client_id, 'lead_id' => $lead->lead_id, 'message_template_id' => $template->message_template_id])
+            ->assertOk()->assertJsonPath('data.body', 'Mecanique until {expires_at}');
+    }
+
+    public function test_messages_are_about_open_leads_and_active_deals_only(): void
+    {
+        $this->getJson('/api/whatsapp-messages/leads?client_id=1')->assertUnauthorized();
+
+        config(['pagination.per_page' => 2]);
+        $this->asAdmin();
+        $client = $this->addClient('Ali');
+        $open = $this->addLead($client, 'Insurance');
+        $today = $this->addDeal($client, 'Mecanique', today()->toDateString());
+        $noDate = $this->addDeal($client, 'Licence', null);
+        $refused = [
+            $this->addLead($client, 'Insurance', status: 'Lost')->lead_id,
+            $this->addDeal($client, 'Insurance', today()->subDay()->toDateString())->lead_id,
+            $this->addDeal($client, 'Insurance', today()->addYear()->toDateString(), 'Cancelled')->lead_id,
+        ];
+        $other = $this->addLead($this->addClient('Sara'), 'Insurance');
+        $url = "/api/whatsapp-messages/leads?client_id={$client->client_id}";
+
+        // The three closed ones are newer, and do not hide the older open lead.
+        $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.0.deal_id', $noDate->deal_id)->assertJsonPath('data.0.expires_at', null)
+            ->assertJsonPath('data.1.expires_at', today()->toDateString());
+        $this->getJson("{$url}&page=2")->assertOk()->assertJsonPath('data.0.lead_id', $open->lead_id)->assertJsonPath('data.0.deal_id', null);
+        $this->getJson("{$url}&search=mecan")->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.lead_id', $today->lead_id);
+        $this->getJson('/api/whatsapp-messages/leads')->assertUnprocessable();
+
+        $message = ['client_id' => $client->client_id, 'phone' => '1', 'body' => 'Hello'];
+        $this->postJson('/api/whatsapp-messages', [...$message, 'lead_id' => $today->lead_id])->assertCreated()->assertJsonPath('data.lead_id', $today->lead_id);
+        foreach ($refused as $leadId) {
+            $this->postJson('/api/whatsapp-messages', [...$message, 'lead_id' => $leadId])->assertStatus(409)
+                ->assertJsonPath('message', 'This lead is lost, or its deal was cancelled or has expired, so no message can be sent about it.');
+        }
+        $this->postJson('/api/whatsapp-messages', [...$message, 'lead_id' => $other->lead_id])->assertStatus(409)
+            ->assertJsonPath('message', 'This lead does not belong to "Ali".');
+    }
+
+    public function test_the_template_seeder_marks_old_templates_and_repeats_nothing(): void
+    {
+        $old = MessageTemplate::create(['purpose' => 'welcome', 'name' => 'Our welcome', 'body' => 'Hi', 'is_active' => true]);
+
+        $this->seed(MessageTemplateSeeder::class);
+        $old->refresh()->update(['name' => 'Renamed']);
+        $this->seed(MessageTemplateSeeder::class);
+
+        $this->assertDatabaseCount('message_templates', 2);
+        $this->assertSame(['welcome', 'Renamed', 'Hi'], [$old->system_key, $old->name, $old->body]);
+        $this->asAdmin()->getJson('/api/message-templates?system_key=welcome')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.name', 'Renamed');
+        $this->deleteJson("/api/message-templates/{$old->message_template_id}")->assertStatus(409);
     }
 }

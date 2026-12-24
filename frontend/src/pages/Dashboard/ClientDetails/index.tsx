@@ -31,7 +31,7 @@ export default function ClientDetailsPage() {
           <ClientInfo client={client} />
           {/* The key starts the tabs and pages again for another client. */}
           <ClientRecords key={client.client_id} client={client} onWhatsApp={() => setWhatsAppOpen(true)} />
-          <SendWhatsAppModal open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} client={client} initialPurpose={client.welcome_sent_at ? 'follow_up' : 'welcome'} />
+          <SendWhatsAppModal open={whatsAppOpen} onClose={() => setWhatsAppOpen(false)} client={client} />
         </>
       )}
     </>

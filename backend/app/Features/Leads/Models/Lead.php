@@ -64,6 +64,20 @@ class Lead extends Model
     }
 
     /**
+     * Leads the client can still get a message about: open ones, and converted ones whose deal is active.
+     *
+     * @param  Builder<Lead>  $query
+     */
+    #[Scope]
+    protected function openOrWithActiveDeal(Builder $query): void
+    {
+        // Grouped, or the "or" would also cancel the other filters.
+        $query->where(fn (Builder $query) => $query
+            ->whereNull('closed_at')
+            ->orWhereHas('deal', fn (Builder $query) => $query->active()));
+    }
+
+    /**
      * Late: still open after its due date. Only shown to the admin; nothing changes by itself.
      */
     public function isOverdue(): bool

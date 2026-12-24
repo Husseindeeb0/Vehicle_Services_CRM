@@ -1,5 +1,6 @@
 import type { Vehicle } from '../clients/clientApi'
 import type { Deal } from './dealTypes'
+import type { PageQuery } from './sharedTypes'
 
 /** deal = the day the lead was converted. */
 export type DealDateType = 'deal' | 'expiry' | 'invoice'
@@ -29,4 +30,19 @@ export interface DealsReportSummary {
   deals_count: number
   total_amount: string
   not_invoiced_amount: string
+}
+
+export interface ClientServicesQuery extends PageQuery {
+  client_id: number
+  service_id?: number
+}
+
+/** A service one client asked for, with the numbers of all its leads and deals. */
+export interface ClientServiceItem {
+  service_id: number
+  name: string
+  leads_count: number
+  deals_count: number
+  /** The day of the newest lead or deal: 2026-12-25. */
+  last_activity_on: string
 }

@@ -20,7 +20,7 @@ class MessageTemplateController
     public function index(IndexMessageTemplateRequest $request): AnonymousResourceCollection
     {
         return JsonResource::collection(
-            $this->whatsAppService->getTemplates($request->purpose(), $request->isActive(), $request->search())
+            $this->whatsAppService->getTemplates($request->purpose(), $request->isActive(), $request->search(), $request->systemKey())
         );
     }
 

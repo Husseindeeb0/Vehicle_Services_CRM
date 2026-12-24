@@ -3,7 +3,10 @@
 namespace App\Features\Deals\Models;
 
 use App\Features\Leads\Models\Lead;
+use App\Features\Statuses\Enums\StatusKey;
 use App\Features\Statuses\Models\Status;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -33,6 +36,20 @@ class Deal extends Model
             'invoice_sent_at' => 'datetime',
             'expires_at' => 'date',
         ];
+    }
+
+    /**
+     * Deals that are still running: not cancelled, and not expired. The expiry day itself still counts.
+     *
+     * @param  Builder<Deal>  $query
+     */
+    #[Scope]
+    protected function active(Builder $query): void
+    {
+        $query
+            // Not "!=": the statuses the admin added have an empty key, and "!=" would leave their deals out too.
+            ->whereDoesntHave('status', fn (Builder $query) => $query->where('system_key', StatusKey::Cancelled))
+            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>=', today()));
     }
 
     public function lead(): BelongsTo

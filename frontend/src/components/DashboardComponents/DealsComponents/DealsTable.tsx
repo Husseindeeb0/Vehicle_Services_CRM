@@ -77,11 +77,7 @@ export default function DealsTable() {
         )}
       </PagedList>
 
-      <RecordWhatsAppModal
-        record={messageFor && { clientId: messageFor.client.client_id, leadId: messageFor.lead_id, dealId: messageFor.deal_id }}
-        purpose="reminder"
-        onClose={() => setMessageFor(null)}
-      />
+      <RecordWhatsAppModal record={messageFor && { clientId: messageFor.client.client_id, leadId: messageFor.lead_id }} onClose={() => setMessageFor(null)} />
       <DealStatusModal change={statusChange} onClose={() => setStatusChange(null)} />
       <DealFormModal dealId={editingId} onClose={() => setEditingId(null)} />
     </section>

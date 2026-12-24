@@ -42,8 +42,8 @@ export default function NotificationsList() {
         open={messageFor !== null}
         onClose={() => setMessageFor(null)}
         client={messageFor?.client}
-        dealId={messageFor?.deal_id}
-        initialPurpose={messageFor?.type === 'follow_up' ? 'follow_up' : 'reminder'}
+        // An expiring deal is already chosen. For a follow-up or reminder, the admin chooses what it is about.
+        leadId={messageFor?.deal?.lead_id}
       />
     </section>
   )

@@ -29,6 +29,7 @@ export default function LeadRow({ lead, statuses, onStatusChange, onEdit, onWhat
   const { lead_id, client, service, deal_id } = lead
   const name = `${client.full_name}'s ${service.name} lead`
   const isOpen = lead.closed_at === null
+  const isLost = lead.status.system_key === 'lost'
 
   const handleConvert = async () => {
     const isConfirmed = await confirmAction({
@@ -98,7 +99,7 @@ export default function LeadRow({ lead, statuses, onStatusChange, onEdit, onWhat
               <Briefcase size={14} /> <span className="@max-4xl:hidden @max-2xl:inline">Open deal</span>
             </Button>
           )}
-          <IconButton label={`Send WhatsApp about ${name}`} onClick={onWhatsApp}>
+          <IconButton label={isLost ? `No WhatsApp: ${name} is lost` : `Send WhatsApp about ${name}`} disabled={isLost} onClick={onWhatsApp}>
             <MessageCircle size={18} />
           </IconButton>
           <IconButton label={`Edit ${name}`} onClick={onEdit}>

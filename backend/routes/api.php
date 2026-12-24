@@ -35,6 +35,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('message-templates', MessageTemplateController::class);
     Route::get('whatsapp-messages', [WhatsAppMessageController::class, 'index']);
+    Route::get('whatsapp-messages/leads', [WhatsAppMessageController::class, 'leads']);
     Route::post('whatsapp-messages/prepare', [WhatsAppMessageController::class, 'prepare']);
     Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store']);
     Route::delete('whatsapp-messages/{whatsappMessage}', [WhatsAppMessageController::class, 'destroy']);
