@@ -32,7 +32,7 @@ class AdminNotification extends Model
     {
         return [
             'type' => NotificationType::class,
-            'due_on' => 'date',
+            'due_on' => 'date:Y-m-d',
             'read_at' => 'datetime',
         ];
     }
