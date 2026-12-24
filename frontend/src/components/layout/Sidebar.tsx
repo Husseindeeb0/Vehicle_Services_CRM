@@ -41,7 +41,10 @@ const mainLinks: SidebarLinkItem[] = [
 ]
 
 /** One page per report. */
-const reportLinks = [{ to: '/reports/deals', label: 'Deals' }]
+const reportLinks = [
+  { to: '/reports/clients', label: 'Clients' },
+  { to: '/reports/deals', label: 'Deals' },
+]
 
 const settingsLinks: SidebarLinkItem[] = [
   { to: '/settings/statuses', label: 'Statuses', icon: Tags },
