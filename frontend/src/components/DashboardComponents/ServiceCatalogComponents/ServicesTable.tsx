@@ -5,13 +5,14 @@ import { usePagedSearch } from '../../../hooks/usePagedSearch'
 import { getErrorMessage } from '../../../store'
 import type { Service } from '../../../types/serviceTypes'
 import { confirmDelete, showError, showSuccess } from '../../../helpers/alerts'
+import ActiveBadge from '../../common/ActiveBadge'
 import IconButton from '../../common/IconButton'
 import Input from '../../common/Input'
 import ListMessage from '../../common/ListMessage'
 import Loader from '../../common/Loader'
 import Pagination from '../../common/Pagination'
 import Select from '../../common/Select'
-import ActiveBadge from './ActiveBadge'
+import Table from '../../common/Table'
 import SubServiceNames from './SubServiceNames'
 
 export default function ServicesTable({ onEdit }: { onEdit: (service: Service) => void }) {
@@ -81,49 +82,39 @@ export default function ServicesTable({ onEdit }: { onEdit: (service: Service) =
       {!error && services?.data.length === 0 && <ListMessage>{search || isActive !== null ? 'Nothing found.' : 'No services yet. Add the first one.'}</ListMessage>}
 
       {!error && services && services.data.length > 0 && (
-        <div className="rounded-xl border border-line bg-surface">
-          <div className={`overflow-x-auto transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-line text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">Service</th>
-                  <th className="px-4 py-3 font-medium">Sub-services</th>
-                  <th className="px-4 py-3 font-medium">State</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th>
+        <div className="rounded-xl border border-line bg-surface shadow-sm">
+          <div className={`overflow-hidden rounded-xl transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
+            <Table columns={['Service', 'Sub-services', 'State', 'Actions']}>
+              {services.data.map((service) => (
+                <tr key={service.service_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
+                  <td className="max-w-80 min-w-40 px-4 py-3">
+                    <p className="font-medium break-words">{service.name}</p>
+                    {service.description && (
+                      <p className="line-clamp-2 text-muted" title={service.description}>
+                        {service.description}
+                      </p>
+                    )}
+                  </td>
+                  <td className="min-w-48 px-4 py-3">
+                    <SubServiceNames subServices={service.sub_services} />
+                  </td>
+                  <td className="px-4 py-3">
+                    <ActiveBadge isActive={service.is_active} />
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <IconButton label={`${service.is_active ? 'Deactivate' : 'Activate'} ${service.name}`} disabled={isUpdating} onClick={() => handleToggle(service)}>
+                      {service.is_active ? <PowerOff size={18} /> : <Power size={18} />}
+                    </IconButton>
+                    <IconButton label={`Delete ${service.name}`} className="hover:text-danger" onClick={() => handleDelete(service)}>
+                      <Trash size={18} />
+                    </IconButton>
+                    <IconButton label={`Edit ${service.name}`} onClick={() => onEdit(service)}>
+                      <Pencil size={18} />
+                    </IconButton>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {services.data.map((service) => (
-                  <tr key={service.service_id} className="border-b border-line last:border-0">
-                    <td className="max-w-80 min-w-40 px-4 py-3">
-                      <p className="font-medium break-words">{service.name}</p>
-                      {service.description && (
-                        <p className="line-clamp-2 text-muted" title={service.description}>
-                          {service.description}
-                        </p>
-                      )}
-                    </td>
-                    <td className="min-w-48 px-4 py-3">
-                      <SubServiceNames subServices={service.sub_services} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <ActiveBadge isActive={service.is_active} />
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <IconButton label={`${service.is_active ? 'Deactivate' : 'Activate'} ${service.name}`} disabled={isUpdating} onClick={() => handleToggle(service)}>
-                        {service.is_active ? <PowerOff size={18} /> : <Power size={18} />}
-                      </IconButton>
-                      <IconButton label={`Delete ${service.name}`} className="hover:text-danger" onClick={() => handleDelete(service)}>
-                        <Trash size={18} />
-                      </IconButton>
-                      <IconButton label={`Edit ${service.name}`} onClick={() => onEdit(service)}>
-                        <Pencil size={18} />
-                      </IconButton>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+              ))}
+            </Table>
           </div>
           <Pagination meta={services.meta} onPageChange={setPage} />
         </div>

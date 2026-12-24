@@ -1,37 +1,37 @@
 import { api } from '../store'
-import type { PageQuery, PaginatedResponse } from '../types/sharedTypes'
+import type { CreateLeadRequest, Lead, LeadsQuery, UpdateLeadRequest } from '../types/leadTypes'
+import type { ItemResponse, PaginatedResponse } from '../types/sharedTypes'
 
-export interface LeadRecord {
-  lead_id: number
-  client: { client_id: number; full_name: string; phone: string }
-  vehicle?: { vehicle_id: number; plate_code?: string | null; plate_number: string } | null
-  service: { service_id: number; name: string }
-  sub_service?: { sub_service_id: number; name: string } | null
-  status: { status_id: number; name: string; color?: string | null; system_key?: string | null }
-  loss_reason?: { loss_reason_id: number; name: string } | null
-  amount?: string | null
-  due_date?: string | null
-  is_overdue: boolean
-  closed_at?: string | null
-  notes?: string | null
-  deal_id?: number | null
-  created_at?: string
-}
-
-export interface LeadsQuery extends PageQuery {
-  client_id?: number
-  service_id?: number
-  status_id?: number
-  overdue?: boolean
-}
-
+/** LeadController (Leads feature). */
 export const leadApi = api.injectEndpoints({
-  endpoints: (builder) => ({
-    getLeads: builder.query<PaginatedResponse<LeadRecord>, LeadsQuery>({
-      query: (params) => ({ url: '/leads', params }),
-      providesTags: ['Lead'],
+  endpoints: (build) => ({
+    getLeads: build.query<PaginatedResponse<Lead>, LeadsQuery>({
+      query: (params) => ({ url: 'leads', params }),
+      // Client and Vehicle too: a lead shows the client's name and phone, and the plate.
+      providesTags: ['Lead', 'Client', 'Vehicle'],
+    }),
+    createLead: build.mutation<Lead, CreateLeadRequest>({
+      query: (body) => ({ url: 'leads', method: 'POST', body }),
+      transformResponse: (response: ItemResponse<Lead>) => response.data,
+      invalidatesTags: ['Lead'],
+    }),
+    updateLead: build.mutation<Lead, UpdateLeadRequest>({
+      query: ({ lead_id, ...body }) => ({ url: `leads/${lead_id}`, method: 'PATCH', body }),
+      transformResponse: (response: ItemResponse<Lead>) => response.data,
+      invalidatesTags: ['Lead'],
+    }),
+    /** Creates the deal. The answer is the lead, now won, with its new deal_id. */
+    convertLead: build.mutation<Lead, number>({
+      query: (leadId) => ({ url: `leads/${leadId}/convert`, method: 'POST' }),
+      transformResponse: (response: ItemResponse<Lead>) => response.data,
+      invalidatesTags: ['Lead', 'Deal'],
+    }),
+    // Refused for a lead with a deal, so the deals never change.
+    deleteLead: build.mutation<void, number>({
+      query: (leadId) => ({ url: `leads/${leadId}`, method: 'DELETE' }),
+      invalidatesTags: ['Lead'],
     }),
   }),
 })
 
-export const { useGetLeadsQuery } = leadApi
+export const { useGetLeadsQuery, useCreateLeadMutation, useUpdateLeadMutation, useConvertLeadMutation, useDeleteLeadMutation } = leadApi

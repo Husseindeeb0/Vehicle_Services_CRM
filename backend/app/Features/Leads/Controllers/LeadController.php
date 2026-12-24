@@ -27,6 +27,7 @@ class LeadController
             clientId: $request->clientId(),
             serviceId: $request->serviceId(),
             statusId: $request->statusId(),
+            isOpen: $request->isOpen(),
             onlyOverdue: $request->onlyOverdue(),
         ));
     }

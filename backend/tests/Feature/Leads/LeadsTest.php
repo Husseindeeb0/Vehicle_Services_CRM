@@ -367,6 +367,22 @@ class LeadsTest extends TestCase
         $this->getJson('/api/leads?client_id=x&service_id=x&status_id=x&overdue=x')->assertJsonValidationErrors(['client_id', 'service_id', 'status_id', 'overdue']);
     }
 
+    public function test_the_list_shows_open_or_closed_leads(): void
+    {
+        $this->asAdmin();
+        $open = $this->addLead();
+        $lost = $this->addLead(['vehicle_id' => null, 'status_id' => $this->getStatusId('lead', 'Lost'), 'loss_reason_id' => $this->addReason('Too expensive')]);
+        $won = $this->addLead(['vehicle_id' => $this->addVehicle($this->client, '5678')->vehicle_id]);
+        $this->postJson("/api/leads/{$won->lead_id}/convert")->assertOk();
+
+        $this->getJson('/api/leads?is_open=true')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.lead_id', $open->lead_id);
+        $this->getJson('/api/leads?is_open=false')->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.lead_id', $won->lead_id)
+            ->assertJsonPath('data.1.lead_id', $lost->lead_id);
+        $this->getJson('/api/leads?is_open=')->assertJsonPath('meta.total', 3);
+        $this->getJson('/api/leads?is_open=x')->assertJsonValidationErrors(['is_open']);
+    }
+
     public function test_only_open_leads_after_their_due_date_are_overdue(): void
     {
         $this->asAdmin();

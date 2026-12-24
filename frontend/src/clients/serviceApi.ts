@@ -1,12 +1,25 @@
 import { api } from '../store'
-import type { CreateServiceRequest, Service, ServicesQuery, UpdateServiceRequest } from '../types/serviceTypes'
+import type { CreateServiceRequest, Service, ServiceOptionsQuery, ServicesQuery, SubService, SubServiceOptionsQuery, UpdateServiceRequest } from '../types/serviceTypes'
 import type { ItemResponse, PaginatedResponse } from '../types/sharedTypes'
+import { pageOptions } from './pageOptions'
 
-/** ServiceController (ServiceCatalog feature). Sub-services are sent and saved inside their service. */
+/** ServiceController and SubServiceController (ServiceCatalog feature). Sub-services are sent and saved inside their service. */
 export const serviceApi = api.injectEndpoints({
   endpoints: (build) => ({
     getServices: build.query<PaginatedResponse<Service>, ServicesQuery>({
       query: (params) => ({ url: 'services', params }),
+      providesTags: ['Service'],
+    }),
+    /** For dropdowns: adds the next page while scrolling. */
+    getServiceOptions: build.infiniteQuery<PaginatedResponse<Service>, ServiceOptionsQuery, number>({
+      infiniteQueryOptions: pageOptions,
+      query: ({ queryArg, pageParam }) => ({ url: 'services', params: { page: pageParam, search: queryArg.search || undefined, is_active: queryArg.is_active } }),
+      providesTags: ['Service'],
+    }),
+    /** The active sub-services of one service, for the lead form. The next page is added while scrolling. */
+    getSubServiceOptions: build.infiniteQuery<PaginatedResponse<SubService>, SubServiceOptionsQuery, number>({
+      infiniteQueryOptions: pageOptions,
+      query: ({ queryArg, pageParam }) => ({ url: `services/${queryArg.service_id}/sub-services`, params: { page: pageParam, search: queryArg.search || undefined, is_active: true } }),
       providesTags: ['Service'],
     }),
     createService: build.mutation<Service, CreateServiceRequest>({
@@ -28,4 +41,4 @@ export const serviceApi = api.injectEndpoints({
   }),
 })
 
-export const { useGetServicesQuery, useCreateServiceMutation, useUpdateServiceMutation, useDeleteServiceMutation } = serviceApi
+export const { useGetServicesQuery, useGetServiceOptionsInfiniteQuery, useGetSubServiceOptionsInfiniteQuery, useCreateServiceMutation, useUpdateServiceMutation, useDeleteServiceMutation } = serviceApi

@@ -5,14 +5,37 @@ namespace App\Features\ServiceCatalog\Services;
 use App\Features\ServiceCatalog\DTOs\SubServices\SubServiceData;
 use App\Features\ServiceCatalog\Models\Service;
 use App\Features\ServiceCatalog\Models\SubService;
+use App\Shared\Pagination\PaginationService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
 
 /**
- * Saves the sub-services of one service. Used by ServiceCatalogService only: they have no endpoints of their own.
+ * The sub-services of one service. They are saved only through ServiceCatalogService, together with their service.
  */
 class SubServiceService
 {
+    public function __construct(
+        private readonly PaginationService $paginationService,
+    ) {}
+
+    /**
+     * Returns one page of a service's sub-services, by name. Can be searched and filtered by active. The dropdown of the
+     * lead form asks for the next page while scrolling.
+     *
+     * @return LengthAwarePaginator<int, SubService>
+     */
+    public function getSubServices(Service $service, ?string $search, ?bool $isActive): LengthAwarePaginator
+    {
+        $query = $service->subServices()->getQuery()
+            ->when($search !== null, fn ($query) => $query->where('name', 'like', '%'.$search.'%'))
+            ->when($isActive !== null, fn ($query) => $query->where('is_active', $isActive))
+            // reorder: the relation may already have an order of its own.
+            ->reorder('name');
+
+        return $this->paginationService->paginate($query);
+    }
+
     /**
      * Makes the service's sub-services match the list: removes the missing ones, edits those with an ID and adds the
      * others. Refused when a removed one is used by a lead. The caller must run it in a transaction.

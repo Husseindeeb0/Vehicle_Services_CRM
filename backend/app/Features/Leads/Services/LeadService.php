@@ -47,7 +47,7 @@ class LeadService
      *
      * @return LengthAwarePaginator<int, Lead>
      */
-    public function getLeads(?string $search, ?int $clientId, ?int $serviceId, ?int $statusId, bool $onlyOverdue): LengthAwarePaginator
+    public function getLeads(?string $search, ?int $clientId, ?int $serviceId, ?int $statusId, ?bool $isOpen, bool $onlyOverdue): LengthAwarePaginator
     {
         $query = Lead::query()
             // Loaded together, so the list does not run extra queries for each lead (N+1).
@@ -56,6 +56,8 @@ class LeadService
             ->when($clientId !== null, fn ($query) => $query->where('client_id', $clientId))
             ->when($serviceId !== null, fn ($query) => $query->where('service_id', $serviceId))
             ->when($statusId !== null, fn ($query) => $query->where('status_id', $statusId))
+            // No closing date means open.
+            ->when($isOpen !== null, fn ($query) => $query->whereNull('closed_at', not: ! $isOpen))
             // A closed lead is never late, whatever its due date was.
             ->when($onlyOverdue, fn ($query) => $query->whereNull('closed_at')->whereDate('due_date', '<', today()))
             ->latest('lead_id');

@@ -3,7 +3,7 @@ import { useGetMessageTemplatesQuery, type MessageTemplate } from '../../../clie
 import { usePagedSearch } from '../../../hooks/usePagedSearch'
 import Input from '../../common/Input'
 import PagedList from '../../common/PagedList'
-import TableHead from '../../common/TableHead'
+import Table from '../../common/Table'
 import TemplateFormModal from './TemplateFormModal'
 import TemplateRow from './TemplateRow'
 
@@ -27,14 +27,11 @@ export default function TemplatesTable() {
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText="No templates found. Create one to speed up WhatsApp messages.">
         {(templates) => (
-          <table className="w-full text-left text-sm">
-            <TableHead columns={['Name', 'Message Body', 'Actions']} />
-            <tbody>
-              {templates.map((template) => (
-                <TemplateRow key={template.message_template_id} template={template} onEdit={() => setEditing(template)} />
-              ))}
-            </tbody>
-          </table>
+          <Table columns={['Name', 'Message Body', 'Actions']}>
+            {templates.map((template) => (
+              <TemplateRow key={template.message_template_id} template={template} onEdit={() => setEditing(template)} />
+            ))}
+          </Table>
         )}
       </PagedList>
       <TemplateFormModal open={editing !== null} template={editing} onClose={() => setEditing(null)} />

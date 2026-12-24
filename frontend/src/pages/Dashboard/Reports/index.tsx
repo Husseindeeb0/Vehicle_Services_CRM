@@ -10,7 +10,7 @@ import Input from '../../../components/common/Input'
 import PageHeader from '../../../components/common/PageHeader'
 import PagedList from '../../../components/common/PagedList'
 import Select from '../../../components/common/Select'
-import TableHead from '../../../components/common/TableHead'
+import Table from '../../../components/common/Table'
 import Tabs from '../../../components/common/Tabs'
 import ClientSelect from '../../../components/DashboardComponents/ClientsComponents/ClientSelect'
 import { usePagedSearch } from '../../../hooks/usePagedSearch'
@@ -285,30 +285,27 @@ export default function ReportsPage() {
                 emptyText="No deals found for this client."
               >
                 {(deals) => (
-                  <table className="w-full text-left text-sm">
-                    <TableHead columns={['Deal', 'Service', 'Vehicle', 'Amount', 'Status', 'Expires']} />
-                    <tbody>
-                      {deals.map((deal) => (
-                        <tr key={deal.deal_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
-                          <td className="px-4 py-3 font-semibold">#{deal.deal_id}</td>
-                          <td className="px-4 py-3">
-                            {deal.service.name}
-                            {deal.sub_service ? ` (${deal.sub_service.name})` : ''}
-                          </td>
-                          <td className="px-4 py-3">
-                            {deal.vehicle
-                              ? [deal.vehicle.plate_code, deal.vehicle.plate_number].filter(Boolean).join(' ')
-                              : '—'}
-                          </td>
-                          <td className="px-4 py-3">{deal.amount ? `$${deal.amount}` : '—'}</td>
-                          <td className="px-4 py-3">
-                            <Badge tone="blue">{deal.status.name}</Badge>
-                          </td>
-                          <td className="px-4 py-3">{deal.expires_at ?? '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <Table columns={['Deal', 'Service', 'Vehicle', 'Amount', 'Status', 'Expires']}>
+                    {deals.map((deal) => (
+                      <tr key={deal.deal_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
+                        <td className="px-4 py-3 font-semibold">#{deal.deal_id}</td>
+                        <td className="px-4 py-3">
+                          {deal.service.name}
+                          {deal.sub_service ? ` (${deal.sub_service.name})` : ''}
+                        </td>
+                        <td className="px-4 py-3">
+                          {deal.vehicle
+                            ? [deal.vehicle.plate_code, deal.vehicle.plate_number].filter(Boolean).join(' ')
+                            : '—'}
+                        </td>
+                        <td className="px-4 py-3">{deal.amount ? `$${deal.amount}` : '—'}</td>
+                        <td className="px-4 py-3">
+                          <Badge tone="blue">{deal.status.name}</Badge>
+                        </td>
+                        <td className="px-4 py-3" data-label="Expires:">{deal.expires_at ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </Table>
                 )}
               </PagedList>
             </section>
@@ -365,30 +362,27 @@ export default function ReportsPage() {
                 emptyText="No leads found for this client."
               >
                 {(leads) => (
-                  <table className="w-full text-left text-sm">
-                    <TableHead columns={['Lead', 'Service', 'Vehicle', 'Amount', 'Status', 'Due Date']} />
-                    <tbody>
-                      {leads.map((lead) => (
-                        <tr key={lead.lead_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
-                          <td className="px-4 py-3 font-semibold">#{lead.lead_id}</td>
-                          <td className="px-4 py-3">
-                            {lead.service.name}
-                            {lead.sub_service ? ` (${lead.sub_service.name})` : ''}
-                          </td>
-                          <td className="px-4 py-3">
-                            {lead.vehicle
-                              ? [lead.vehicle.plate_code, lead.vehicle.plate_number].filter(Boolean).join(' ')
-                              : '—'}
-                          </td>
-                          <td className="px-4 py-3">{lead.amount ? `$${lead.amount}` : '—'}</td>
-                          <td className="px-4 py-3">
-                            <Badge tone="blue">{lead.status.name}</Badge>
-                          </td>
-                          <td className="px-4 py-3">{lead.due_date ?? '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <Table columns={['Lead', 'Service', 'Vehicle', 'Amount', 'Status', 'Due Date']}>
+                    {leads.map((lead) => (
+                      <tr key={lead.lead_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
+                        <td className="px-4 py-3 font-semibold">#{lead.lead_id}</td>
+                        <td className="px-4 py-3">
+                          {lead.service.name}
+                          {lead.sub_service ? ` (${lead.sub_service.name})` : ''}
+                        </td>
+                        <td className="px-4 py-3">
+                          {lead.vehicle
+                            ? [lead.vehicle.plate_code, lead.vehicle.plate_number].filter(Boolean).join(' ')
+                            : '—'}
+                        </td>
+                        <td className="px-4 py-3">{lead.amount ? `$${lead.amount}` : '—'}</td>
+                        <td className="px-4 py-3">
+                          <Badge tone="blue">{lead.status.name}</Badge>
+                        </td>
+                        <td className="px-4 py-3" data-label="Due:">{lead.due_date ?? '—'}</td>
+                      </tr>
+                    ))}
+                  </Table>
                 )}
               </PagedList>
             </section>
@@ -422,27 +416,24 @@ export default function ReportsPage() {
               </div>
 
               <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
-                <table className="w-full text-left text-sm">
-                  <TableHead columns={['Service', 'Leads', 'Deals', 'Last Activity']} />
-                  <tbody>
-                    {filteredServices.length === 0 ? (
-                      <tr>
-                        <td colSpan={4} className="py-8 text-center text-muted">
-                          No services found for this client.
-                        </td>
+                <Table columns={['Service', 'Leads', 'Deals', 'Last Activity']}>
+                  {filteredServices.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-8 text-center text-muted">
+                        No services found for this client.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredServices.map((service) => (
+                      <tr key={service.service_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
+                        <td className="px-4 py-3 font-semibold">{service.name}</td>
+                        <td className="px-4 py-3" data-label="Leads:">{service.leadsCount}</td>
+                        <td className="px-4 py-3" data-label="Deals:">{service.dealsCount}</td>
+                        <td className="px-4 py-3" data-label="Last activity:">{service.lastDate || '—'}</td>
                       </tr>
-                    ) : (
-                      filteredServices.map((service) => (
-                        <tr key={service.service_id} className="border-b border-line last:border-b-0 hover:bg-slate-50">
-                          <td className="px-4 py-3 font-semibold">{service.name}</td>
-                          <td className="px-4 py-3">{service.leadsCount}</td>
-                          <td className="px-4 py-3">{service.dealsCount}</td>
-                          <td className="px-4 py-3">{service.lastDate || '—'}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+                    ))
+                  )}
+                </Table>
               </div>
             </section>
           )}

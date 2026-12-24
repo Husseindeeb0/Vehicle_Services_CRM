@@ -5,6 +5,7 @@ import type { Status } from '../../../types/statusTypes'
 import Input from '../../common/Input'
 import Loader from '../../common/Loader'
 import Pagination from '../../common/Pagination'
+import Table from '../../common/Table'
 import StatusSelect from './StatusSelect'
 
 interface StatusRecordsTableProps {
@@ -40,35 +41,25 @@ export default function StatusRecordsTable({ status, options, replacementId, cha
 
         {!error && records && records.data.length > 0 && (
           <>
-            <div className={`overflow-x-auto transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-line text-muted">
-                  <tr>
-                    <th className="px-4 py-2 font-medium">Client</th>
-                    {!isClient && <th className="px-4 py-2 font-medium">Service</th>}
-                    {!isClient && <th className="px-4 py-2 font-medium">Plate</th>}
-                    <th className="px-4 py-2 font-medium">New status</th>
+            <div className={`overflow-hidden rounded-lg transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
+              <Table columns={isClient ? ['Client', 'New status'] : ['Client', 'Service', 'Plate', 'New status']}>
+                {records.data.map((record) => (
+                  <tr key={record.record_id} className="border-b border-line last:border-b-0">
+                    <td className="px-4 py-2">{record.client_name}</td>
+                    {!isClient && <td className="px-4 py-2">{record.service_name}</td>}
+                    {!isClient && <td className="px-4 py-2 whitespace-nowrap">{record.plate_number ?? '—'}</td>}
+                    <td className="min-w-44 px-4 py-2">
+                      <StatusSelect
+                        label={`New status for ${record.client_name}`}
+                        options={options}
+                        value={changes[record.record_id] ?? null}
+                        emptyLabel={replacement ? `Same as all (${replacement.name})` : 'Choose...'}
+                        onChange={(statusId) => onChange(record.record_id, statusId)}
+                      />
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {records.data.map((record) => (
-                    <tr key={record.record_id} className="border-b border-line last:border-0">
-                      <td className="px-4 py-2">{record.client_name}</td>
-                      {!isClient && <td className="px-4 py-2">{record.service_name}</td>}
-                      {!isClient && <td className="px-4 py-2 whitespace-nowrap">{record.plate_number ?? '—'}</td>}
-                      <td className="min-w-44 px-4 py-2">
-                        <StatusSelect
-                          label={`New status for ${record.client_name}`}
-                          options={options}
-                          value={changes[record.record_id] ?? null}
-                          emptyLabel={replacement ? `Same as all (${replacement.name})` : 'Choose...'}
-                          onChange={(statusId) => onChange(record.record_id, statusId)}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                ))}
+              </Table>
             </div>
             <Pagination meta={records.meta} onPageChange={setPage} />
           </>

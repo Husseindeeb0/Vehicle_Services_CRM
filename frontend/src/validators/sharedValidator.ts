@@ -13,3 +13,14 @@ export function requiredText(value: string, label: string, max: number): string 
 
   return text.length > max ? `${label} may not be longer than ${max} characters.` : undefined
 }
+
+export function optionalText(value: string, label: string, max: number): string | undefined {
+  return value.trim().length > max ? `${label} may not be longer than ${max} characters.` : undefined
+}
+
+/** Dollars: up to 99999999.99, as the database column. */
+export function optionalAmount(value: string): string | undefined {
+  const text = value.trim()
+
+  return text === '' || /^\d{1,8}(\.\d{1,2})?$/.test(text) ? undefined : 'Write the amount as a number, such as 150 or 150.50.'
+}
