@@ -1,7 +1,7 @@
 interface StatCardProps {
   label: string
   /** undefined while it loads. */
-  value: number | undefined
+  value: number | string | undefined
   valueClassName?: string
 }
 

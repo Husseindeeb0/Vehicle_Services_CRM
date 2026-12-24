@@ -38,6 +38,7 @@ Tell the user which points apply, how they are handled and what is still open.
 - LossReasons: editable reasons for lost leads, optionally linked to a service.
 - WhatsApp: message templates (welcome, follow-up, reminder) and a record of sent messages.
 - Leads, Deals, Reminders.
+- Reports: reads the other features' data, no tables of its own. Built: deals. Later: clients and services.
 
 ## Tables (table: feature)
 admins: Auth. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
@@ -53,7 +54,7 @@ Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id`
 - Blocked clients get no new leads, deals, messages or reminders.
 - WhatsApp opens a `wa.me` link and the admin presses send. No WhatsApp API.
 - Reminders notify the admin through a daily scheduled task, never the client.
-- Reports come later, as their own feature.
+- Reports are their own feature, one page per report, with every detail. The normal tables stay short because of them.
 - Rules use `statuses.system_key` (blocked, won, lost, cancelled), never a status name. The seeder creates these rows; the
   admin can rename and recolor them, but never sees or sets the key. Statuses the admin adds have a null key.
 - Cancelled deals get no expiry notifications.
@@ -125,6 +126,15 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - The lead stays won when its deal is cancelled. If the office wants it to become lost later, change
   `DealService->updateDeal`.
 - Leads and deals share `Lead::matching()` (search) and `LeadResource::getClientAndService()`.
+
+## Report rules (built: deals)
+- `GET /reports/deals`, `/summary` and `/export` take the same filters and start from the same query
+  (`DealReportService->filter`), so the screen, the totals and the file always agree.
+- `date_type` says which date `date_from` and `date_to` are about: deal (converted, the default), expiry or invoice. Both
+  days are included. Deals without that date are left out.
+- Totals are of all matching deals. Cancelled deals count in `deals_count`, not in the two amounts.
+- Excel: `ExcelService` (package `openspout/openspout`, needs PHP 8.4+) works for every report. All matching deals, not one
+  page. Text is never read as a formula (`detectFormulas: false`): keep it, or a note could run code in Excel.
 
 ## Auth, Clients, Reminders and WhatsApp (the teammate builds and fixes these)
 Do not change these features without asking. Added to them, with permission:

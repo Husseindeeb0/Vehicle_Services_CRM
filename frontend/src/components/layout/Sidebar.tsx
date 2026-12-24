@@ -4,6 +4,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Clock,
+  FileText,
   MessageSquare,
   Tags,
   Target,
@@ -16,6 +17,7 @@ import {
 import { useEffect } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useLockPageScroll } from '../../hooks/useLockPageScroll'
+import SidebarGroup from './SidebarGroup'
 
 interface SidebarProps {
   collapsed: boolean
@@ -37,6 +39,9 @@ const mainLinks: SidebarLinkItem[] = [
   { to: '/deals', label: 'Deals', icon: Briefcase },
   { to: '/reminders', label: 'Reminders', icon: Clock },
 ]
+
+/** One page per report. */
+const reportLinks = [{ to: '/reports/deals', label: 'Deals' }]
 
 const settingsLinks: SidebarLinkItem[] = [
   { to: '/settings/statuses', label: 'Statuses', icon: Tags },
@@ -85,17 +90,20 @@ export default function Sidebar({ collapsed, onToggle, isOpenOnPhone, onClose }:
           isOpenOnPhone ? 'translate-x-0' : 'invisible -translate-x-full'
         } ${collapsed ? 'w-[72px]' : 'w-[240px]'}`}
       >
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
-          <Link
-            to="/clients"
-            onClick={onClose}
-            className="flex items-center gap-2.5 font-bold text-lg text-white whitespace-nowrap overflow-hidden"
-          >
-            <span className="w-8 h-8 rounded-lg bg-blue-500 text-white inline-flex items-center justify-center shrink-0">
-              <Car size={18} strokeWidth={2.2} />
-            </span>
-            {!collapsed && <span>AutoCRM</span>}
-          </Link>
+        <div className={`h-16 flex items-center px-4 border-b border-slate-800 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+          {/* The closed sidebar has room for the open button only. */}
+          {!collapsed && (
+            <Link
+              to="/clients"
+              onClick={onClose}
+              className="flex items-center gap-2.5 font-bold text-lg text-white whitespace-nowrap overflow-hidden"
+            >
+              <span className="w-8 h-8 rounded-lg bg-blue-500 text-white inline-flex items-center justify-center shrink-0">
+                <Car size={18} strokeWidth={2.2} />
+              </span>
+              <span>AutoCRM</span>
+            </Link>
+          )}
 
           <button
             type="button"
@@ -116,52 +124,59 @@ export default function Sidebar({ collapsed, onToggle, isOpenOnPhone, onClose }:
           </button>
         </div>
 
-        <nav className="flex-1 px-3 py-4 overflow-y-auto overscroll-contain flex flex-col gap-1 [--scrollbar:var(--color-slate-700)] [--scrollbar-hover:var(--color-slate-600)]">
-          {!collapsed && (
-            <div className="shrink-0 text-[11px] uppercase tracking-wider text-slate-500 px-2.5 pt-2 pb-1 whitespace-nowrap overflow-hidden">
-              Main
-            </div>
-          )}
-          {mainLinks.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onClose}
-                className={linkClass}
-                title={collapsed ? item.label : undefined}
-              >
-                <span className="w-5 inline-flex items-center justify-center shrink-0">
-                  <Icon size={18} strokeWidth={2} />
-                </span>
-                {!collapsed && <span>{item.label}</span>}
-              </NavLink>
-            )
-          })}
+        {/* On a low screen only the main links scroll, and the settings stay visible. The nav scrolls only when even that does not fit. */}
+        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain py-4 [--scrollbar:var(--color-slate-700)] [--scrollbar-hover:var(--color-slate-600)]">
+          {/* With a mouse, the scrollbar's place is part of the right space, so the links keep their width when it appears. */}
+          <div className="flex min-h-32 flex-col gap-1 overflow-y-auto px-3 [@media(min-height:28rem)]:overscroll-contain pointer-fine:pr-0.5 pointer-fine:[scrollbar-gutter:stable]">
+            {!collapsed && (
+              <div className="shrink-0 text-[11px] uppercase tracking-wider text-slate-500 px-2.5 pt-2 pb-1 whitespace-nowrap overflow-hidden">
+                Main
+              </div>
+            )}
+            {mainLinks.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onClose}
+                  className={linkClass}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <span className="w-5 inline-flex items-center justify-center shrink-0">
+                    <Icon size={18} strokeWidth={2} />
+                  </span>
+                  {!collapsed && <span>{item.label}</span>}
+                </NavLink>
+              )
+            })}
+            <SidebarGroup label="Reports" icon={FileText} path="/reports" links={reportLinks} collapsed={collapsed} onExpandSidebar={onToggle} onNavigate={onClose} />
+          </div>
 
-          {!collapsed && (
-            <div className="shrink-0 text-[11px] uppercase tracking-wider text-slate-500 px-2.5 pt-4 pb-1 whitespace-nowrap overflow-hidden">
-              Settings
-            </div>
-          )}
-          {settingsLinks.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={onClose}
-                className={linkClass}
-                title={collapsed ? item.label : undefined}
-              >
-                <span className="w-5 inline-flex items-center justify-center shrink-0">
-                  <Icon size={18} strokeWidth={2} />
-                </span>
-                {!collapsed && <span>{item.label}</span>}
-              </NavLink>
-            )
-          })}
+          <div className="flex shrink-0 flex-col gap-1 px-3">
+            {!collapsed && (
+              <div className="shrink-0 text-[11px] uppercase tracking-wider text-slate-500 px-2.5 pt-4 pb-1 whitespace-nowrap overflow-hidden">
+                Settings
+              </div>
+            )}
+            {settingsLinks.map((item) => {
+              const Icon = item.icon
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={onClose}
+                  className={linkClass}
+                  title={collapsed ? item.label : undefined}
+                >
+                  <span className="w-5 inline-flex items-center justify-center shrink-0">
+                    <Icon size={18} strokeWidth={2} />
+                  </span>
+                  {!collapsed && <span>{item.label}</span>}
+                </NavLink>
+              )
+            })}
+          </div>
         </nav>
       </aside>
     </>
