@@ -20,7 +20,7 @@ class UpdateVehicleRequest extends FormRequest
             'model' => ['nullable', 'string', 'max:50'],
             'year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'color' => ['nullable', 'string', 'max:30'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

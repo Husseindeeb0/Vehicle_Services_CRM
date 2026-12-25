@@ -22,7 +22,7 @@ class UpdateClientRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:191'],
             'status_id' => ['sometimes', 'integer', Rule::exists('statuses', 'status_id')->where('type', StatusType::Client->value)],
             'follow_up_date' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

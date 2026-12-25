@@ -30,10 +30,11 @@ export const vehicleApi = api.injectEndpoints({
       providesTags: ['Vehicle'],
     }),
 
-    createVehicle: builder.mutation<{ message: string; data: Vehicle }, StoreVehiclePayload>({
-      query: (body) => ({
+    createVehicle: builder.mutation<{ message: string; data: Vehicle }, StoreVehiclePayload & { idempotency_key: string }>({
+      query: ({ idempotency_key, ...body }) => ({
         url: '/vehicles',
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
       invalidatesTags: ['Vehicle', 'Client'],

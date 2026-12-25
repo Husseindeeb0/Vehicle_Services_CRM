@@ -17,9 +17,12 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([StatusSeeder::class, LossReasonSeeder::class, MessageTemplateSeeder::class]);
 
-        Admin::factory()->create([
-            'name' => 'Test Admin',
-            'email' => 'test@example.com',
-        ]);
+        // Everybody can read its password in the code, so it never exists on a real server.
+        if (! app()->isProduction()) {
+            Admin::factory()->create([
+                'name' => 'Test Admin',
+                'email' => 'test@example.com',
+            ]);
+        }
     }
 }

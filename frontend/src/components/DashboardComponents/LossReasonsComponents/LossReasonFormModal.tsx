@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useCreateLossReasonMutation, useUpdateLossReasonMutation } from '../../../clients/lossReasonApi'
 import { showError, showSuccess } from '../../../helpers/alerts'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage } from '../../../store'
 import type { LossReason } from '../../../types/lossReasonTypes'
 import { validateLossReason, type LossReasonForm } from '../../../validators/lossReasonValidator'
@@ -37,6 +38,7 @@ function getInitialForm(lossReason: LossReason | null): LossReasonForm {
 function LossReasonFormBody({ lossReason, onClose }: Omit<LossReasonFormModalProps, 'open'>) {
   const [form, setForm] = useState<LossReasonForm>(() => getInitialForm(lossReason))
   const [errors, setErrors] = useState<FormErrors<LossReasonForm>>({})
+  const idempotencyKey = useIdempotencyKey()
   const [createLossReason, { isLoading: isCreating }] = useCreateLossReasonMutation()
   const [updateLossReason, { isLoading: isUpdating }] = useUpdateLossReasonMutation()
 
@@ -61,7 +63,7 @@ function LossReasonFormBody({ lossReason, onClose }: Omit<LossReasonFormModalPro
           is_active: form.is_active !== lossReason.is_active ? form.is_active : undefined,
         }).unwrap()
       } else {
-        await createLossReason({ name, service_id: serviceId, is_active: form.is_active }).unwrap()
+        await createLossReason({ idempotency_key: idempotencyKey, name, service_id: serviceId, is_active: form.is_active }).unwrap()
       }
       showSuccess(lossReason ? 'Loss reason updated' : 'Loss reason added')
       onClose()

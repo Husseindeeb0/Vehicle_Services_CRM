@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
-import { useGetAdminNotificationsQuery, type AdminNotification } from '../../clients/adminNotificationApi'
+import { useCheckDueNotificationsMutation, useGetAdminNotificationsQuery, type AdminNotification } from '../../clients/adminNotificationApi'
 import { useNewNotifications } from '../../hooks/useNewNotifications'
 import SendWhatsAppModal from '../DashboardComponents/WhatsAppComponents/SendWhatsAppModal'
 import NewNotificationMessage from './NewNotificationMessage'
@@ -14,8 +14,15 @@ export default function NotificationsBell() {
   const [messageFor, setMessageFor] = useState<AdminNotification | null>(null)
   const boxRef = useRef<HTMLDivElement>(null)
   const { data, error } = useGetAdminNotificationsQuery({ unread: true }, { pollingInterval: REFRESH_MS })
+  const [checkDue] = useCheckDueNotificationsMutation()
   const { arrived, dismiss } = useNewNotifications(data?.data)
   const unreadCount = data?.meta.total ?? 0
+
+  // Once, when the app opens: what became due while it was closed shows now, not at the next scheduled check. If this fails,
+  // that check still finds it. Nothing is created twice.
+  useEffect(() => {
+    void checkDue()
+  }, [checkDue])
 
   useEffect(() => {
     if (!open) {

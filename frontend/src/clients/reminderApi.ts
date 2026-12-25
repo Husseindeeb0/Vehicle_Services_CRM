@@ -49,10 +49,11 @@ export const reminderApi = api.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'Reminder', id }],
     }),
 
-    createReminder: builder.mutation<{ message: string; data: Reminder }, StoreReminderPayload>({
-      query: (body) => ({
+    createReminder: builder.mutation<{ message: string; data: Reminder }, StoreReminderPayload & { idempotency_key: string }>({
+      query: ({ idempotency_key, ...body }) => ({
         url: '/reminders',
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
       invalidatesTags: ['Reminder', 'Client'],

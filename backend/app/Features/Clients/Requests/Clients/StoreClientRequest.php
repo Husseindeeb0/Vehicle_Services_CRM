@@ -22,7 +22,7 @@ class StoreClientRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:191'],
             'status_id' => ['required', 'integer', Rule::exists('statuses', 'status_id')->where('type', StatusType::Client->value)],
             'follow_up_date' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

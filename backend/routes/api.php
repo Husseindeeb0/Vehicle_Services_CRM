@@ -15,15 +15,17 @@ Route::prefix('auth')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
+        Route::patch('/profile', [AuthController::class, 'updateProfile']);
+        Route::patch('/password', [AuthController::class, 'changePassword']);
         Route::post('/logout', [AuthController::class, 'logout']);
     });
 });
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('admins', AdminController::class)->except(['update']);
-    Route::apiResource('clients', ClientController::class);
-    Route::apiResource('vehicles', VehicleController::class);
-    Route::apiResource('reminders', ReminderController::class);
+    Route::apiResource('clients', ClientController::class)->middlewareFor('store', 'idempotent');
+    Route::apiResource('vehicles', VehicleController::class)->middlewareFor('store', 'idempotent');
+    Route::apiResource('reminders', ReminderController::class)->middlewareFor('store', 'idempotent');
     Route::patch('reminders/{reminder}/done', [ReminderController::class, 'markAsDone']);
 
     Route::prefix('notifications')->group(function () {
@@ -33,11 +35,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/{notification}/read', [AdminNotificationController::class, 'markAsRead']);
     });
 
-    Route::apiResource('message-templates', MessageTemplateController::class);
+    Route::apiResource('message-templates', MessageTemplateController::class)->middlewareFor('store', 'idempotent');
     Route::get('whatsapp-messages', [WhatsAppMessageController::class, 'index']);
     Route::get('whatsapp-messages/leads', [WhatsAppMessageController::class, 'leads']);
     Route::post('whatsapp-messages/prepare', [WhatsAppMessageController::class, 'prepare']);
-    Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store']);
+    Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store'])->middleware('idempotent');
     Route::delete('whatsapp-messages/{whatsappMessage}', [WhatsAppMessageController::class, 'destroy']);
 });
 

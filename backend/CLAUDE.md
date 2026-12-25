@@ -7,7 +7,7 @@ Feature-based: `app/Features/<Feature>/` holds Controllers, Requests, DTOs, Serv
 own `routes.php`. `routes/api.php` loads every feature's `routes.php`.
 Flow: route -> Form Request -> DTO -> Service -> Model -> Resource.
 Features with two models have one subfolder per model in Requests, DTOs and Resources.
-Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination).
+Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination, Idempotency).
 Everything else stays in Laravel's standard folders. Delete a folder's `.gitkeep` once it has a real file.
 
 ## Comments (always, most of all in services)
@@ -30,8 +30,16 @@ Tell the user which points apply, how they are handled and what is still open.
   scrolling and add them to the list, until `meta.current_page` equals `meta.last_page`.
 - Not paginated: `GET /statuses`, a short list, and `GET /reports/services`, whose chart and totals need every service.
 
+## Duplicate requests (one for all features)
+- `->middleware('idempotent')` (`app/Shared/Idempotency`) stops the same form from being saved twice. The frontend sends one UUID
+  for each opened form in `Idempotency-Key` (`useIdempotencyKey`); the same key gives the first answer again.
+- Used only where no other rule refuses a copy: clients, vehicles, reminders, message templates, WhatsApp messages, loss reasons.
+  A lead, status, service or converted deal is already refused by its own rule. A new create endpoint: decide which it is.
+- The key, the record and the answer are saved in one transaction; a failed request keeps no key. The same key with other
+  data is a 409. Keys are deleted after 24 hours (`config/idempotency.php`).
+
 ## Features
-- Auth: the admin account, login, logout, current admin. No public registration.
+- Auth: the admin account, login, logout, current admin, own profile (name, email) and password. No public registration.
 - Clients: clients, their vehicles, follow-up date. Never deleted, only hidden or blocked.
 - ServiceCatalog: services and optional sub-services.
 - Statuses: one table for clients, leads and deals, separated by a type.
@@ -43,7 +51,7 @@ Tell the user which points apply, how they are handled and what is still open.
 ## Tables (table: feature)
 admins: Auth. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
 loss_reasons: LossReasons. message_templates, whatsapp_messages: WhatsApp. leads: Leads. deals: Deals.
-reminders, admin_notifications: Reminders.
+reminders, admin_notifications: Reminders. idempotency_keys: Shared/Idempotency.
 Columns, foreign keys and indexes are in the migrations; models have fillable, casts and relationships.
 Enums: Statuses (StatusType, StatusKey), WhatsApp (MessagePurpose), Reminders (NotificationType).
 Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id` keeps its name: Laravel requires it.
@@ -57,6 +65,7 @@ Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id`
 - Reports are their own feature, one page per report, with every detail. The normal tables stay short because of them.
 - Rules use `statuses.system_key` (blocked, won, lost, cancelled), never a status name. The seeder creates these rows; the
   admin can rename and recolor them, but never sees or sets the key. Statuses the admin adds have a null key.
+- An admin cannot delete their own account, and the last admin account is never deleted.
 - Cancelled deals get no expiry notifications.
 - A lead's vehicle must belong to its client, and its sub-service to its service: checked in the service, not the database.
 - Clients are archived (`archived_at`), never deleted. Services, sub-services, loss reasons and
@@ -177,8 +186,13 @@ Do not change these features without asking. Added to them, with permission:
   clients `search`, `include_archived`, `follow_up_due`; vehicles `search`, `client_id`; reminders `search`, `client_id`,
   `state` (pending, overdue, done); templates `search`, `purpose`, `system_key`, `is_active`; messages `search`, `client_id`, `purpose`.
 - `GET /clients/{id}` also has `vehicles_count`, `reminders_count` and `whatsapp_messages_count`, for the tabs.
-- The login limit, 5 attempts per minute (`throttle:login`, `config/rate_limits.php`).
-- Input limits equal to the database columns.
+- The login limits, per minute: 5 from one address and 10 for one email from all addresses together (`throttle:login`,
+  `config/rate_limits.php`).
+- Profile page: `PATCH /auth/profile` and `PATCH /auth/password` (asks for the current password; the other devices are logged
+  out). The password rule is `Password::defaults()` in `AppServiceProvider`: 8 to 72 characters, nothing else, because this is
+  a demo. No forgotten password feature. For a real client: a stronger rule and a reset by email.
+- `DatabaseSeeder` adds the test admin only outside production.
+- Input limits equal to the database columns. Long texts: notes and templates 2000 characters, sent messages 4000.
 - A vehicle that a lead uses cannot be deleted (409). A plate (letter + number) is registered only once (409).
 - A client only takes a client status (422).
 - Two expiry alerts per deal, `AdminNotificationService::DEAL_EXPIRY_ALERT_DAYS`. A deal that is already closer than 7

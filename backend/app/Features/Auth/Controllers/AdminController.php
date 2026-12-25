@@ -4,9 +4,9 @@ namespace App\Features\Auth\Controllers;
 
 use App\Features\Auth\Models\Admin;
 use App\Features\Auth\Requests\StoreAdminRequest;
-use App\Features\Auth\Requests\UpdateAdminRequest;
 use App\Features\Auth\Services\AdminService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AdminController
 {
@@ -38,10 +38,9 @@ class AdminController
         ], 200);
     }
 
-
-    public function destroy(Admin $admin): JsonResponse
+    public function destroy(Request $request, Admin $admin): JsonResponse
     {
-        $this->adminService->delete($admin);
+        $this->adminService->delete($admin, $request->user());
 
         return response()->json([
             'message' => 'Admin deleted successfully',

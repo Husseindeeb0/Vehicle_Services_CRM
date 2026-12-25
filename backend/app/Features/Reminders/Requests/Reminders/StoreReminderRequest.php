@@ -16,7 +16,7 @@ class StoreReminderRequest extends FormRequest
         return [
             'client_id' => ['required', 'integer', 'exists:clients,client_id'],
             'title' => ['required', 'string', 'max:150'],
-            'note' => ['nullable', 'string'],
+            'note' => ['nullable', 'string', 'max:2000'],
             'remind_at' => ['required', 'date'],
         ];
     }

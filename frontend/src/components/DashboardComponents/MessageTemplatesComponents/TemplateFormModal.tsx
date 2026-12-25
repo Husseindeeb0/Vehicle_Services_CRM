@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useCreateMessageTemplateMutation, useUpdateMessageTemplateMutation, type MessageTemplate } from '../../../clients/messageTemplateApi'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage, getValidationErrors } from '../../../store'
 import FormActions from '../../common/FormActions'
 import FormError from '../../common/FormError'
@@ -29,6 +30,7 @@ function TemplateFormBody({ template, onClose }: Omit<TemplateFormModalProps, 'o
   const [body, setBody] = useState(template?.body ?? '')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const idempotencyKey = useIdempotencyKey()
   const [createTemplate, { isLoading: isCreating }] = useCreateMessageTemplateMutation()
   const [updateTemplate, { isLoading: isUpdating }] = useUpdateMessageTemplateMutation()
 
@@ -42,7 +44,7 @@ function TemplateFormBody({ template, onClose }: Omit<TemplateFormModalProps, 'o
       if (template) {
         await updateTemplate({ message_template_id: template.message_template_id, ...values }).unwrap()
       } else {
-        await createTemplate(values).unwrap()
+        await createTemplate({ idempotency_key: idempotencyKey, ...values }).unwrap()
       }
       onClose()
     } catch (error) {
@@ -58,7 +60,7 @@ function TemplateFormBody({ template, onClose }: Omit<TemplateFormModalProps, 'o
         <Input required maxLength={100} placeholder="Welcome New Client" value={name} onChange={(event) => setName(event.target.value)} />
       </FormField>
       <FormField label="Message Body *" error={fieldErrors.body}>
-        <Textarea required rows={4} placeholder="Hello {client_name}, thank you for choosing AutoCRM..." value={body} onChange={(event) => setBody(event.target.value)} />
+        <Textarea required maxLength={2000} rows={4} placeholder="Hello {client_name}, thank you for choosing AutoCRM..." value={body} onChange={(event) => setBody(event.target.value)} />
       </FormField>
       <PlaceholderButtons onInsert={(placeholder) => setBody((prev) => (prev ? `${prev} ${placeholder}` : placeholder))} />
       <FormActions isSaving={isCreating || isUpdating} saveLabel="Save Template" onCancel={onClose} />

@@ -3,6 +3,7 @@ import { Car } from 'lucide-react'
 import { useCreateClientMutation, useUpdateClientMutation, type Client } from '../../../clients/clientApi'
 import { useGetStatusesQuery } from '../../../clients/statusApi'
 import { useCreateVehicleMutation } from '../../../clients/vehicleApi'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage, getValidationErrors } from '../../../store'
 import FormActions from '../../common/FormActions'
 import FormError from '../../common/FormError'
@@ -36,6 +37,9 @@ function ClientFormBody({ client, onClose }: Omit<ClientFormModalProps, 'open'>)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const { data: statuses = [], error: statusesError } = useGetStatusesQuery('client')
+  // Two requests, so two keys.
+  const clientKey = useIdempotencyKey()
+  const vehicleKey = useIdempotencyKey()
   const [createClient, { isLoading: isCreating }] = useCreateClientMutation()
   const [updateClient, { isLoading: isUpdating }] = useUpdateClientMutation()
   const [createVehicle, { isLoading: isCreatingVehicle }] = useCreateVehicleMutation()
@@ -60,10 +64,10 @@ function ClientFormBody({ client, onClose }: Omit<ClientFormModalProps, 'open'>)
       if (client) {
         await updateClient({ client_id: client.client_id, ...getClientPayload(form, statusId) }).unwrap()
       } else {
-        const newClient = savedClient ?? (await createClient(getClientPayload(form, statusId)).unwrap()).data
+        const newClient = savedClient ?? (await createClient({ idempotency_key: clientKey, ...getClientPayload(form, statusId) }).unwrap()).data
         setSavedClient(newClient)
         if (hasVehicle) {
-          await createVehicle(getVehiclePayload(newClient.client_id, vehicleForm)).unwrap()
+          await createVehicle({ idempotency_key: vehicleKey, ...getVehiclePayload(newClient.client_id, vehicleForm) }).unwrap()
         }
       }
       onClose()

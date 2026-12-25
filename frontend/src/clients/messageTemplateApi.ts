@@ -56,11 +56,12 @@ export const messageTemplateApi = api.injectEndpoints({
 
     createMessageTemplate: builder.mutation<
       { message: string; data: MessageTemplate },
-      StoreMessageTemplatePayload
+      StoreMessageTemplatePayload & { idempotency_key: string }
     >({
-      query: (body) => ({
+      query: ({ idempotency_key, ...body }) => ({
         url: '/message-templates',
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
       invalidatesTags: ['MessageTemplate'],

@@ -5,7 +5,6 @@ namespace App\Features\Auth\Services;
 use App\Features\Auth\Models\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthService
@@ -15,21 +14,18 @@ class AuthService
      */
     public function login(Request $request, array $credentials): Admin
     {
-        $admin = Admin::where('email', $credentials['email'])->first();
-
-        if (! $admin || ! Hash::check($credentials['password'], $admin->password)) {
+        // Laravel's own check: a wrong email takes as long as a wrong password, so the time does not show which emails exist.
+        if (! Auth::guard('web')->attempt($credentials)) {
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
         }
 
-        Auth::guard('web')->login($admin);
-
         if ($request->hasSession()) {
             $request->session()->regenerate();
         }
 
-        return $admin;
+        return Auth::guard('web')->user();
     }
 
     /**

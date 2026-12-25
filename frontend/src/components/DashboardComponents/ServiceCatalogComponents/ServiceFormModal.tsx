@@ -99,8 +99,8 @@ function ServiceFormBody({ service, onClose }: Omit<ServiceFormModalProps, 'open
         </p>
       )}
       <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm">
-        <input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} className="size-4 accent-primary" />
-        Active: new leads can choose this service
+        <input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} className="size-4 shrink-0 accent-primary" />
+        Active: new leads can choose this service. Turn it off when you stop offering it; old leads and deals keep it.
       </label>
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose}>

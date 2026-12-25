@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Vehicle } from '../../../clients/clientApi'
 import { useCreateVehicleMutation, useUpdateVehicleMutation } from '../../../clients/vehicleApi'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage, getValidationErrors } from '../../../store'
 import FormActions from '../../common/FormActions'
 import FormError from '../../common/FormError'
@@ -30,6 +31,7 @@ function VehicleFormBody({ clientId, vehicle, onClose }: Omit<VehicleFormModalPr
   const [form, setForm] = useState(() => getVehicleForm(vehicle))
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const idempotencyKey = useIdempotencyKey()
   const [createVehicle, { isLoading: isCreating }] = useCreateVehicleMutation()
   const [updateVehicle, { isLoading: isUpdating }] = useUpdateVehicleMutation()
 
@@ -43,7 +45,7 @@ function VehicleFormBody({ clientId, vehicle, onClose }: Omit<VehicleFormModalPr
       if (vehicle) {
         await updateVehicle({ vehicle_id: vehicle.vehicle_id, ...payload }).unwrap()
       } else {
-        await createVehicle(payload).unwrap()
+        await createVehicle({ idempotency_key: idempotencyKey, ...payload }).unwrap()
       }
       onClose()
     } catch (error) {
@@ -57,7 +59,7 @@ function VehicleFormBody({ clientId, vehicle, onClose }: Omit<VehicleFormModalPr
       <FormError message={errorMessage} />
       <VehicleFields form={form} errors={fieldErrors} isPlateRequired onChange={setForm} />
       <FormField label="Notes" error={fieldErrors.notes}>
-        <Textarea rows={2} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
+        <Textarea rows={2} maxLength={2000} value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
       </FormField>
       <FormActions isSaving={isCreating || isUpdating} saveLabel="Save Vehicle" onCancel={onClose} />
     </form>

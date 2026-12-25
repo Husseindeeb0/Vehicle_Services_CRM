@@ -4,6 +4,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import Footer from './Footer'
+import ErrorBoundary from '../common/ErrorBoundary'
 import Loader from '../common/Loader'
 import { extractCurrentAdmin, useLogoutMutation, useMeQuery } from '../../clients/authApi'
 import { api } from '../../store'
@@ -64,10 +65,13 @@ export default function MainLayout() {
         />
 
         <main className="flex-1 w-full max-w-[1300px] mx-auto p-6">
-          {/* While a page's file downloads, the menu stays visible. Without the key, the previous page would stay instead. */}
-          <Suspense key={pathname} fallback={<Loader layout="page" />}>
-            <Outlet />
-          </Suspense>
+          {/* While a page's file downloads, or if the page crashes, the menu stays visible.
+              The key starts fresh for each page. Without it, the previous page or the crash message would stay. */}
+          <ErrorBoundary key={pathname}>
+            <Suspense fallback={<Loader layout="page" />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
 
         <Footer />

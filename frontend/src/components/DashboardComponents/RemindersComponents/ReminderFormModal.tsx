@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Client } from '../../../clients/clientApi'
 import { useCreateReminderMutation, useUpdateReminderMutation, type Reminder } from '../../../clients/reminderApi'
 import { toDateTimeLocal } from '../../../helpers/dates'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage, getValidationErrors } from '../../../store'
 import FormActions from '../../common/FormActions'
 import FormError from '../../common/FormError'
@@ -33,6 +34,7 @@ function ReminderFormBody({ reminder, client: fixedClient, onClose }: Omit<Remin
   const [form, setForm] = useState({ title: reminder?.title ?? '', remind_at: toDateTimeLocal(reminder?.remind_at), note: reminder?.note ?? '' })
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const idempotencyKey = useIdempotencyKey()
   const [createReminder, { isLoading: isCreating }] = useCreateReminderMutation()
   const [updateReminder, { isLoading: isUpdating }] = useUpdateReminderMutation()
 
@@ -46,7 +48,7 @@ function ReminderFormBody({ reminder, client: fixedClient, onClose }: Omit<Remin
       if (reminder) {
         await updateReminder({ reminder_id: reminder.reminder_id, ...values }).unwrap()
       } else if (client) {
-        await createReminder({ client_id: client.client_id, ...values }).unwrap()
+        await createReminder({ idempotency_key: idempotencyKey, client_id: client.client_id, ...values }).unwrap()
       } else {
         setErrorMessage('Please select a client.')
         return
@@ -71,9 +73,10 @@ function ReminderFormBody({ reminder, client: fixedClient, onClose }: Omit<Remin
       </FormField>
       <FormField label="Remind At *" error={fieldErrors.remind_at}>
         <Input type="datetime-local" required value={form.remind_at} onChange={(event) => setForm({ ...form, remind_at: event.target.value })} />
+        <span className="mt-1 block text-sm text-muted">The day and time you get a notification about it. Nothing is sent to the client.</span>
       </FormField>
       <FormField label="Note" error={fieldErrors.note}>
-        <Textarea value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />
+        <Textarea maxLength={2000} value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />
       </FormField>
       <FormActions isSaving={isCreating || isUpdating} saveLabel="Save Reminder" onCancel={onClose} />
     </form>

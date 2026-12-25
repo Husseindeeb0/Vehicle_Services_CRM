@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Failed Login Duration
+    |--------------------------------------------------------------------------
+    |
+    | Every failed login takes at least this long, in microseconds. It must be
+    | longer than checking one password (about 250 ms), or a wrong email would
+    | be answered faster than a wrong password and show which emails exist.
+    |
+    */
+
+    'timebox_duration' => 500000,
+
 ];

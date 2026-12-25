@@ -94,11 +94,12 @@ export const whatsappMessageApi = api.injectEndpoints({
 
     logWhatsAppMessage: builder.mutation<
       { message: string; data: WhatsAppMessage },
-      StoreWhatsAppMessagePayload
+      StoreWhatsAppMessagePayload & { idempotency_key: string }
     >({
-      query: (body) => ({
+      query: ({ idempotency_key, ...body }) => ({
         url: '/whatsapp-messages',
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
       invalidatesTags: ['WhatsAppMessage', 'Client'],

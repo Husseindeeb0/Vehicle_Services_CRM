@@ -18,7 +18,8 @@ class StoreWhatsAppMessageRequest extends FormRequest
             'lead_id' => ['nullable', 'integer', 'exists:leads,lead_id'],
             'message_template_id' => ['nullable', 'integer', 'exists:message_templates,message_template_id'],
             'phone' => ['required', 'string', 'max:20'],
-            'body' => ['required', 'string'],
+            // Longer than a template (2000), because the filled-in names make the text longer.
+            'body' => ['required', 'string', 'max:4000'],
         ];
     }
 }

@@ -81,10 +81,11 @@ export const clientApi = api.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'Client', id }],
     }),
 
-    createClient: builder.mutation<{ message: string; data: Client }, StoreClientPayload>({
-      query: (body) => ({
+    createClient: builder.mutation<{ message: string; data: Client }, StoreClientPayload & { idempotency_key: string }>({
+      query: ({ idempotency_key, ...body }) => ({
         url: '/clients',
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
       invalidatesTags: ['Client'],

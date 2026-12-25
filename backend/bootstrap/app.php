@@ -1,5 +1,6 @@
 <?php
 
+use App\Shared\Idempotency\PreventDuplicateRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Requests from the frontend (SANCTUM_STATEFUL_DOMAINS) get session cookies and CSRF protection.
         $middleware->statefulApi();
+        // For routes that must not save the same form twice.
+        $middleware->alias(['idempotent' => PreventDuplicateRequests::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
