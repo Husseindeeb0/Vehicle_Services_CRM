@@ -4,6 +4,7 @@ namespace App\Features\Reports\Services;
 
 use App\Features\Deals\Models\Deal;
 use App\Features\Reports\DTOs\DealReportFilters;
+use App\Features\Reports\DTOs\ExcelSheet;
 use App\Features\Statuses\Enums\StatusKey;
 use App\Shared\Pagination\PaginationService;
 use DateTimeInterface;
@@ -95,7 +96,7 @@ class DealReportService
         // Read in groups of 500 while the file is written, newest first, so many deals do not fill the memory.
         $deals = $this->filter($filters)->with(self::RELATIONS)->lazyByIdDesc(500, 'deal_id');
 
-        return $this->excelService->createFile('Deals', self::EXCEL_COLUMNS, $deals->map($this->getExcelRow(...)));
+        return $this->excelService->createFile([new ExcelSheet('Deals', self::EXCEL_COLUMNS, $deals->map($this->getExcelRow(...)))]);
     }
 
     /**

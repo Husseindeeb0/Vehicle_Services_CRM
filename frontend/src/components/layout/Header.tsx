@@ -1,8 +1,7 @@
-import { Bell, LogOut, Menu, User } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { LogOut, Menu, User } from 'lucide-react'
+import NotificationsBell from './NotificationsBell'
 
 interface HeaderProps {
-  unreadCount?: number
   adminName?: string
   onLogout?: () => void
   /** Phones only: opens the hidden sidebar. */
@@ -10,7 +9,6 @@ interface HeaderProps {
 }
 
 export default function Header({
-  unreadCount = 0,
   adminName = 'Admin',
   onLogout,
   onOpenMenu,
@@ -30,19 +28,7 @@ export default function Header({
       </div>
 
       <div className="flex items-center gap-2 md:gap-3">
-        <Link
-          to="/reminders"
-          className="relative w-9 h-9 rounded-lg inline-flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-          title="Notifications & Reminders"
-          aria-label="Notifications"
-        >
-          <Bell size={18} strokeWidth={2} />
-          {unreadCount > 0 && (
-            <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.5 leading-none min-w-[17px] text-center">
-              {unreadCount}
-            </span>
-          )}
-        </Link>
+        <NotificationsBell />
 
         <span className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 px-3 py-1.5 bg-slate-100 rounded-full">
           <User size={14} strokeWidth={2} />

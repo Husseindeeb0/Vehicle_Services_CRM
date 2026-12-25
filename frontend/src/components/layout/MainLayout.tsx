@@ -6,7 +6,6 @@ import Header from './Header'
 import Footer from './Footer'
 import Loader from '../common/Loader'
 import { extractCurrentAdmin, useLogoutMutation, useMeQuery } from '../../clients/authApi'
-import { useGetAdminNotificationsQuery } from '../../clients/adminNotificationApi'
 import { api } from '../../store'
 
 export default function MainLayout() {
@@ -20,10 +19,6 @@ export default function MainLayout() {
   const { data: meData, isLoading, isError } = useMeQuery()
   const currentAdmin = !isError ? extractCurrentAdmin(meData) : null
 
-  const { data: unreadData } = useGetAdminNotificationsQuery(
-    { unread: true },
-    { skip: !currentAdmin, pollingInterval: 30000 }
-  )
   const [logout] = useLogoutMutation()
 
   if (isLoading) {
@@ -35,7 +30,6 @@ export default function MainLayout() {
   }
 
   const adminName = currentAdmin.name ?? 'Admin'
-  const unreadCount = unreadData?.meta.total ?? 0
 
   const handleLogout = async () => {
     try {
@@ -60,7 +54,6 @@ export default function MainLayout() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         <Header
-          unreadCount={unreadCount}
           adminName={adminName}
           onLogout={handleLogout}
           onOpenMenu={() => {

@@ -12,6 +12,7 @@ const ClientDetails = lazy(() => import('./pages/Dashboard/ClientDetails'))
 const Leads = lazy(() => import('./pages/Dashboard/Leads'))
 const Deals = lazy(() => import('./pages/Dashboard/Deals'))
 const DealsReport = lazy(() => import('./pages/Dashboard/DealsReport'))
+const ServicesReport = lazy(() => import('./pages/Dashboard/ServicesReport'))
 const Reminders = lazy(() => import('./pages/Dashboard/Reminders'))
 const Reports = lazy(() => import('./pages/Dashboard/Reports'))
 const Statuses = lazy(() => import('./pages/Dashboard/Statuses'))
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="reports">
             <Route path="clients" element={<Reports />} />
             <Route path="deals" element={<DealsReport />} />
+            <Route path="services" element={<ServicesReport />} />
           </Route>
 
           <Route path="settings">

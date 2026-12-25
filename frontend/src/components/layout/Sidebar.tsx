@@ -44,6 +44,7 @@ const mainLinks: SidebarLinkItem[] = [
 const reportLinks = [
   { to: '/reports/clients', label: 'Clients' },
   { to: '/reports/deals', label: 'Deals' },
+  { to: '/reports/services', label: 'Services' },
 ]
 
 const settingsLinks: SidebarLinkItem[] = [

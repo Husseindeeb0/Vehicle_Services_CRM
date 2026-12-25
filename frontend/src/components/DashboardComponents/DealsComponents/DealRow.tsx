@@ -1,6 +1,7 @@
 import { MessageCircle, Pencil } from 'lucide-react'
 import { formatAmount } from '../../../helpers/amounts'
 import { daysUntil } from '../../../helpers/dates'
+import { getDealStatusBlock } from '../../../helpers/dealStatus'
 import type { Deal } from '../../../types/dealTypes'
 import type { Status } from '../../../types/statusTypes'
 import IconButton from '../../common/IconButton'
@@ -28,7 +29,14 @@ export default function DealRow({ deal, statuses, onStatusChange, onEdit, onWhat
   return (
     <tr className="border-b border-line last:border-b-0 hover:bg-slate-50">
       <ClientAndServiceCells record={deal} />
-      <RecordStatusCell label={`Status of ${name}`} status={deal.status} options={statuses} reason={deal.cancel_reason} onChange={onStatusChange} />
+      <RecordStatusCell
+        label={`Status of ${name}`}
+        status={deal.status}
+        options={statuses}
+        getBlock={(status) => getDealStatusBlock(deal, status)}
+        reason={deal.cancel_reason}
+        onChange={onStatusChange}
+      />
       <td className="px-4 py-3 whitespace-nowrap">{formatAmount(deal.amount)}</td>
       <td data-label="Expires:" className="px-4 py-3 whitespace-nowrap">
         <DealExpiry deal={deal} />

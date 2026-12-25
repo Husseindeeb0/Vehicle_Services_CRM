@@ -3,6 +3,7 @@ import { useUpdateDealMutation } from '../../../clients/dealApi'
 import { showError, showSuccess } from '../../../helpers/alerts'
 import { formatLocalDay } from '../../../helpers/dates'
 import { getDealForm, getDealPayload } from '../../../helpers/dealForm'
+import { getDealStatusBlock } from '../../../helpers/dealStatus'
 import { pickChanges } from '../../../helpers/pickChanges'
 import { getErrorMessage } from '../../../store'
 import type { Deal } from '../../../types/dealTypes'
@@ -56,11 +57,16 @@ export default function DealForm({ deal, statuses, onClose }: DealFormProps) {
       <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         <FormField label="Status *">
           <Select value={form.status_id} onChange={(event) => set({ status_id: Number(event.target.value) })}>
-            {statuses.map((status) => (
-              <option key={status.status_id} value={status.status_id}>
-                {status.name}
-              </option>
-            ))}
+            {statuses.map((status) => {
+              // With the date in the form: correcting a wrong one makes "Cancelled" possible at once.
+              const block = getDealStatusBlock(deal, status, form.expires_at)
+
+              return (
+                <option key={status.status_id} value={status.status_id} disabled={block !== undefined}>
+                  {block ? `${status.name} (${block})` : status.name}
+                </option>
+              )
+            })}
           </Select>
         </FormField>
         <FormField label="Amount ($)" error={errors.amount}>

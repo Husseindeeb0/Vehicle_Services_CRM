@@ -61,7 +61,8 @@ class DealService
     }
 
     /**
-     * Changes a deal. Only what was sent changes. Refused when it is cancelled without a reason.
+     * Changes a deal. Only what was sent changes. Refused when it is cancelled without a reason or after it
+     * expired.
      * The lead always stays won, also when the deal is cancelled: the client did agree.
      */
     public function updateDeal(Deal $deal, UpdateDealData $data): Deal
@@ -74,7 +75,7 @@ class DealService
             $this->applyInvoice($deal, $data->isInvoiceSent);
         }
 
-        $this->applyCancelReason($deal);
+        $this->applyCancellation($deal);
 
         $deal->save();
 
@@ -97,13 +98,19 @@ class DealService
     }
 
     /**
-     * Makes the reason follow the status: a cancelled deal always has one, any other deal never.
+     * Checks a cancellation, and makes the reason follow the status: a cancelled deal always has one, any other deal never.
      */
-    private function applyCancelReason(Deal $deal): void
+    private function applyCancellation(Deal $deal): void
     {
         $isCancelled = Status::query()->whereKey($deal->status_id)->where('system_key', StatusKey::Cancelled)->exists();
 
         if ($isCancelled) {
+            // The service was given and its time is over, so there is nothing left to cancel, and its money must stay in the
+            // reports. Only for a new cancellation: the notes of one that is already cancelled can still change.
+            if ($deal->isDirty('status_id') && $deal->expires_at?->isBefore(today())) {
+                abort(409, 'This deal has expired, so it cannot be cancelled. If the expiry date is wrong, correct it first.');
+            }
+
             // Without it, nobody would know later why the deal stopped.
             if ($deal->cancel_reason === null) {
                 abort(409, 'Write the reason why this deal was cancelled.');

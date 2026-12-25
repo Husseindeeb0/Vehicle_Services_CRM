@@ -28,7 +28,7 @@ Tell the user which points apply, how they are handled and what is still open.
 - One page size for everything, 10: `PAGINATION_PER_PAGE` in `.env`. No page size per feature, none from the client.
 - The frontend uses the same endpoints in two ways: tables have page buttons; dropdowns load the next 10 while
   scrolling and add them to the list, until `meta.current_page` equals `meta.last_page`.
-- Not paginated: `GET /statuses`, a short list.
+- Not paginated: `GET /statuses`, a short list, and `GET /reports/services`, whose chart and totals need every service.
 
 ## Features
 - Auth: the admin account, login, logout, current admin. No public registration.
@@ -38,7 +38,7 @@ Tell the user which points apply, how they are handled and what is still open.
 - LossReasons: editable reasons for lost leads, optionally linked to a service.
 - WhatsApp: message templates (two fixed ones, welcome and follow-up, and the admin's own) and a record of sent messages.
 - Leads, Deals, Reminders.
-- Reports: reads the other features' data, no tables of its own. Built: deals and clients. Later: services.
+- Reports: reads the other features' data, no tables of its own. Built: deals, clients and services.
 
 ## Tables (table: feature)
 admins: Auth. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
@@ -123,11 +123,22 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - The invoice is one column, `invoice_sent_at`: null = not sent. The API has `is_invoice_sent` for the checkbox; ticking
   saves the time, unticking clears it. No second true/false column: the two could contradict each other.
 - Cancelled needs a `cancel_reason` (free text, not a loss reason). Any other status clears it.
+- An expired deal cannot become cancelled: its service was given, and its money stays in the reports. Every other status is
+  allowed, because it may still wait for a payment. A wrong expiry date is corrected first.
 - The lead stays won when its deal is cancelled. If the office wants it to become lost later, change
   `DealService->updateDeal`.
 - Leads and deals share `Lead::matching()` (search) and `LeadResource::getClientAndService()`.
 
-## Report rules (built: deals, clients)
+## Report rules (built: deals, clients, services)
+- Services report: `GET /reports/services` and `/export` take the same filters: `records`, `period` (month, year), `from` and
+  `to` (months, both included; by year always whole years; at most 60 periods), `service_id`. Default: the successful deals
+  of the last 12 months.
+- `records` (`ServiceReportRecords`): successful, cancelled or not renewed deals, all or lost leads. An expired deal is a
+  successful one: the client paid. Not renewed = expired, and no later lead of the same client for the same service and car.
+- A record counts in the month it was created, a not renewed deal in the month it expired.
+- The money is called revenue, never profit: the system does not know what a service costs the office.
+- Its Excel file has three sheets. First, because Excel opens on it, one row for each service in each period, with its clients
+  and reasons in one cell. Then every deal or lead with its client and reason, and last the totals.
 - Client report: one client at a time, on the screen only. Its deals and leads come from `GET /deals` and `GET /leads` with
   `client_id`; `GET /reports/clients/{client}/services` counts all leads and deals of each service in the database, never
   from the rows of an open page.

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { useCheckDueNotificationsMutation } from '../../../clients/adminNotificationApi'
 import { showError } from '../../../helpers/alerts'
 import Button from '../../../components/common/Button'
@@ -13,7 +14,9 @@ import ReminderStats from '../../../components/DashboardComponents/RemindersComp
 import { getErrorMessage } from '../../../store'
 
 export default function RemindersPage() {
-  const [tab, setTab] = useState<RemindersTab>('reminders')
+  // In the address, so the bell can open the notifications directly.
+  const [params, setParams] = useSearchParams()
+  const tab: RemindersTab = params.get('tab') === 'notifications' ? 'notifications' : 'reminders'
   const [addOpen, setAddOpen] = useState(false)
   const [checkDue, { isLoading: isChecking }] = useCheckDueNotificationsMutation()
 
@@ -26,7 +29,7 @@ export default function RemindersPage() {
   }
 
   const showTab = (newTab: RemindersTab) => {
-    setTab(newTab)
+    setParams(newTab === 'notifications' ? { tab: newTab } : {}, { replace: true })
     // Opening the notifications also creates the ones that became due since the last check.
     if (newTab === 'notifications') {
       void handleCheck()

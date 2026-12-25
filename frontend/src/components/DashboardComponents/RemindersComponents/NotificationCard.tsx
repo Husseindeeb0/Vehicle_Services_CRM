@@ -1,17 +1,12 @@
 import { Check, MessageCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useMarkNotificationAsReadMutation, type AdminNotification, type NotificationType } from '../../../clients/adminNotificationApi'
+import { useMarkNotificationAsReadMutation, type AdminNotification } from '../../../clients/adminNotificationApi'
+import { NOTIFICATION_TYPES } from '../../../constants/notificationTypes'
 import { formatDateTime, formatDay } from '../../../helpers/dates'
 import { getErrorMessage } from '../../../store'
 import { showError } from '../../../helpers/alerts'
-import Badge, { type BadgeTone } from '../../common/Badge'
+import Badge from '../../common/Badge'
 import Button from '../../common/Button'
-
-const TYPES: Record<NotificationType, { label: string; tone: BadgeTone }> = {
-  follow_up: { label: 'Follow-Up', tone: 'blue' },
-  reminder: { label: 'Reminder', tone: 'amber' },
-  deal_expiry: { label: 'Deal Expiry', tone: 'red' },
-}
 
 interface NotificationCardProps {
   notification: AdminNotification
@@ -20,7 +15,7 @@ interface NotificationCardProps {
 
 export default function NotificationCard({ notification, onWhatsApp }: NotificationCardProps) {
   const [markAsRead, { isLoading }] = useMarkNotificationAsReadMutation()
-  const type = TYPES[notification.type]
+  const type = NOTIFICATION_TYPES[notification.type]
   const isUnread = !notification.read_at
 
   const handleMarkRead = async () => {

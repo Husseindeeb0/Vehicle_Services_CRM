@@ -170,6 +170,30 @@ class DealsTest extends TestCase
             ->assertJsonPath('data.cancel_reason', null);
     }
 
+    public function test_an_expired_deal_cannot_be_cancelled_but_any_other_change_is_allowed(): void
+    {
+        $this->asAdmin();
+        $deal = $this->addDeal();
+        $url = "/api/deals/{$deal->deal_id}";
+        $cancel = ['status_id' => $this->getStatusId('deal', 'Cancelled'), 'cancel_reason' => 'Sold the car'];
+        $yesterday = today()->subDay()->toDateString();
+
+        $this->patchJson($url, ['expires_at' => $yesterday])->assertOk();
+        $this->patchJson($url, $cancel)->assertConflict()
+            ->assertJsonPath('message', 'This deal has expired, so it cannot be cancelled. If the expiry date is wrong, correct it first.');
+        $this->assertSame('In Progress', $deal->refresh()->status->name);
+        // The client may pay after the end of the service.
+        $this->patchJson($url, ['status_id' => $this->getStatusId('deal', 'Completed')])->assertOk();
+
+        // With a corrected date it is not expired: the last day still counts.
+        $this->patchJson($url, [...$cancel, 'expires_at' => today()->toDateString()])->assertOk()->assertJsonPath('data.status.name', 'Cancelled');
+
+        // One that was already cancelled can still be edited after its day, and opened again if that was a mistake.
+        $this->patchJson($url, ['expires_at' => $yesterday, 'notes' => 'Text'])->assertOk();
+        $this->patchJson($url, ['cancel_reason' => 'Sold the old car'])->assertOk();
+        $this->patchJson($url, ['status_id' => $this->getStatusId('deal', 'Completed')])->assertOk()->assertJsonPath('data.cancel_reason', null);
+    }
+
     public function test_the_list_is_paginated_searched_and_filtered(): void
     {
         config(['pagination.per_page' => 2]);

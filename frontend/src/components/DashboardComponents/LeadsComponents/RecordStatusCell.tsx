@@ -9,6 +9,8 @@ interface RecordStatusCellProps {
   status: RecordStatus
   /** The statuses to choose from. Empty = the status cannot be changed here. */
   options: Status[]
+  /** Why a status cannot be chosen now, shown next to its name. undefined = it can. */
+  getBlock?: (status: Status) => string | undefined
   /** Why it was lost or cancelled. */
   reason?: string | null
   /** The admin chose another status. The list keeps showing the saved one until the change is confirmed. */
@@ -16,7 +18,7 @@ interface RecordStatusCellProps {
 }
 
 /** The status of a lead or deal. It looks like StatusBadge, but another status can be chosen in it. */
-export default function RecordStatusCell({ label, status, options, reason, onChange }: RecordStatusCellProps) {
+export default function RecordStatusCell({ label, status, options, getBlock, reason, onChange }: RecordStatusCellProps) {
   return (
     <td className="max-w-52 px-4 py-3">
       {options.length === 0 ? (
@@ -38,11 +40,15 @@ export default function RecordStatusCell({ label, status, options, reason, onCha
             }}
             className="field-sizing-content max-w-full cursor-pointer appearance-none truncate rounded-full border border-line bg-surface py-0.5 pr-6 pl-6 text-xs font-medium transition-colors hover:border-primary focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary-soft"
           >
-            {options.map((option) => (
-              <option key={option.status_id} value={option.status_id}>
-                {option.name}
-              </option>
-            ))}
+            {options.map((option) => {
+              const block = getBlock?.(option)
+
+              return (
+                <option key={option.status_id} value={option.status_id} disabled={block !== undefined}>
+                  {block ? `${option.name} (${block})` : option.name}
+                </option>
+              )
+            })}
           </select>
           <ChevronDown aria-hidden size={14} className="pointer-events-none absolute right-2 text-muted" />
         </span>
