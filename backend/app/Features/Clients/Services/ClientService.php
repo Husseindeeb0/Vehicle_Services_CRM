@@ -59,4 +59,21 @@ class ClientService
 
         return $client->fresh(['status', 'vehicles']);
     }
+
+    /**
+     * Permanently deletes a client only when they have no related records (for clients added by mistake).
+     */
+    public function delete(Client $client): void
+    {
+        if (
+            $client->leads()->exists()
+            || $client->vehicles()->exists()
+            || $client->reminders()->exists()
+            || $client->whatsappMessages()->exists()
+        ) {
+            abort(409, "\"{$client->full_name}\" has related records (leads, vehicles, reminders, or messages), so it cannot be deleted. Archive the client instead.");
+        }
+
+        $client->delete();
+    }
 }

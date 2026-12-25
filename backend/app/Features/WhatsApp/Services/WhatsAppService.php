@@ -318,22 +318,23 @@ class WhatsAppService
     }
 
     /**
-     * One follow-up message per client a day. Undoing today's message allows another one.
+     * One follow-up or reminder message per client a day. Undoing today's message allows another one.
      */
     private function ensureNoFollowUpToday(Client $client, ?MessagePurpose $purpose): void
     {
-        if ($purpose !== MessagePurpose::FollowUp) {
+        if (! in_array($purpose, [MessagePurpose::FollowUp, MessagePurpose::Reminder], true)) {
             return;
         }
 
         $alreadySent = WhatsAppMessage::query()
             ->where('client_id', $client->client_id)
-            ->where('purpose', MessagePurpose::FollowUp)
+            ->where('purpose', $purpose)
             ->whereDate('created_at', today())
             ->exists();
 
         if ($alreadySent) {
-            abort(409, "A follow-up message was already sent to \"{$client->full_name}\" today.");
+            $label = $purpose === MessagePurpose::Reminder ? 'reminder' : 'follow-up';
+            abort(409, "A {$label} message was already sent to \"{$client->full_name}\" today.");
         }
     }
 

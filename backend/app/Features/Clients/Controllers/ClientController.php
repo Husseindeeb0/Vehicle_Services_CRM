@@ -63,4 +63,13 @@ class ClientController
             'data' => $archived,
         ], 200);
     }
+
+    public function forceDelete(Client $client): JsonResponse
+    {
+        $this->clientService->delete($client);
+
+        return response()->json([
+            'message' => 'Client deleted successfully',
+        ], 200);
+    }
 }
