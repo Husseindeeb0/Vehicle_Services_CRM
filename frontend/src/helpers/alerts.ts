@@ -13,12 +13,14 @@ interface ConfirmTexts {
 }
 
 export interface Alert {
-  kind: 'success' | 'error' | 'confirm'
+  kind: 'success' | 'error' | 'confirm' | 'rateLimit'
   message: string
   /** Only for "confirm". */
   title?: string
   confirmLabel?: string
   isDanger?: boolean
+  /** Only for "rateLimit". */
+  waitSeconds?: number
   close: (confirmed: boolean) => void
 }
 
@@ -56,7 +58,16 @@ export function showSuccess(message: string): void {
 }
 
 export function showError(message: string): void {
-  void open('error', { message })
+  // The refused request also reports its error. The waiting window already says it, with the time.
+  if (current?.kind !== 'rateLimit') {
+    void open('error', { message })
+  }
+}
+
+/** Counts the seconds down. True when the time is over, false when the admin closes it earlier. */
+export function showRateLimit(message: string, waitSeconds: number): Promise<boolean> {
+  // One page sends several requests, and all of them are refused together: one window is enough.
+  return current?.kind === 'rateLimit' ? Promise.resolve(false) : open('rateLimit', { message, waitSeconds })
 }
 
 /** True when the admin confirms. */

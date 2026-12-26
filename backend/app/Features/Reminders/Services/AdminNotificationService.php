@@ -52,17 +52,15 @@ class AdminNotificationService
 
     /**
      * Generates daily admin notifications for due follow-ups, due reminders, and expiring deals.
-     * Uses dedupe_key so running the command multiple times never creates duplicates.
+     * Running it many times never creates duplicates (createMissing).
      *
      * @return array{follow_up: int, reminder: int, deal_expiry: int}
      */
     public function generateDailyNotifications(): array
     {
-        $counts = [
-            'follow_up' => 0,
-            'reminder' => 0,
-            'deal_expiry' => 0,
-        ];
+        $followUps = [];
+        $reminders = [];
+        $dealExpiries = [];
 
         $today = today();
 
@@ -76,18 +74,13 @@ class AdminNotificationService
 
         foreach ($followUpClients as $client) {
             $dueDate = $client->follow_up_date->toDateString();
-            $created = AdminNotification::firstOrCreate(
-                ['dedupe_key' => "follow_up:{$client->client_id}:{$dueDate}"],
-                [
-                    'type' => NotificationType::FollowUp,
-                    'client_id' => $client->client_id,
-                    'message' => "Follow-up due for {$client->full_name} ({$client->phone}).",
-                    'due_on' => $dueDate,
-                ]
-            );
-            if ($created->wasRecentlyCreated) {
-                $counts['follow_up']++;
-            }
+            $followUps[] = [
+                'dedupe_key' => "follow_up:{$client->client_id}:{$dueDate}",
+                'type' => NotificationType::FollowUp,
+                'client_id' => $client->client_id,
+                'message' => "Follow-up due for {$client->full_name} ({$client->phone}).",
+                'due_on' => $dueDate,
+            ];
         }
 
         // 2. Pending reminders whose remind_at has arrived.
@@ -102,19 +95,14 @@ class AdminNotificationService
 
         foreach ($dueReminders as $reminder) {
             $dueDate = $reminder->remind_at->toDateString();
-            $created = AdminNotification::firstOrCreate(
-                ['dedupe_key' => "reminder:{$reminder->reminder_id}:{$dueDate}"],
-                [
-                    'type' => NotificationType::Reminder,
-                    'client_id' => $reminder->client_id,
-                    'reminder_id' => $reminder->reminder_id,
-                    'message' => "Reminder due for {$reminder->client->full_name}: {$reminder->title}",
-                    'due_on' => $dueDate,
-                ]
-            );
-            if ($created->wasRecentlyCreated) {
-                $counts['reminder']++;
-            }
+            $reminders[] = [
+                'dedupe_key' => "reminder:{$reminder->reminder_id}:{$dueDate}",
+                'type' => NotificationType::Reminder,
+                'client_id' => $reminder->client_id,
+                'reminder_id' => $reminder->reminder_id,
+                'message' => "Reminder due for {$reminder->client->full_name}: {$reminder->title}",
+                'due_on' => $dueDate,
+            ];
         }
 
         // 3. Active (non-cancelled) deals close to their expiry: one alert 30 days before and another 7 days before.
@@ -138,21 +126,50 @@ class AdminNotificationService
                 ->min();
             $client = $deal->lead->client;
             $serviceName = $deal->lead->service->name ?? 'Service';
-            $created = AdminNotification::firstOrCreate(
-                ['dedupe_key' => "deal_expiry:{$deal->deal_id}:{$expiryDate}:{$alertDays}"],
-                [
-                    'type' => NotificationType::DealExpiry,
-                    'client_id' => $client->client_id,
-                    'deal_id' => $deal->deal_id,
-                    'message' => "Deal #{$deal->deal_id} ({$serviceName}) for {$client->full_name} expires on {$expiryDate}.",
-                    'due_on' => $expiryDate,
-                ]
-            );
-            if ($created->wasRecentlyCreated) {
-                $counts['deal_expiry']++;
+            $dealExpiries[] = [
+                'dedupe_key' => "deal_expiry:{$deal->deal_id}:{$expiryDate}:{$alertDays}",
+                'type' => NotificationType::DealExpiry,
+                'client_id' => $client->client_id,
+                'deal_id' => $deal->deal_id,
+                'message' => "Deal #{$deal->deal_id} ({$serviceName}) for {$client->full_name} expires on {$expiryDate}.",
+                'due_on' => $expiryDate,
+            ];
+        }
+
+        return [
+            'follow_up' => $this->createMissing($followUps),
+            'reminder' => $this->createMissing($reminders),
+            'deal_expiry' => $this->createMissing($dealExpiries),
+        ];
+    }
+
+    /**
+     * Saves the notifications that do not exist yet, and returns how many.
+     *
+     * @param  list<array<string, mixed>>  $notifications
+     */
+    private function createMissing(array $notifications): int
+    {
+        $created = 0;
+
+        // In groups, so many due items need a few queries and not one for each.
+        foreach (array_chunk($notifications, 500) as $group) {
+            // Most were created by an earlier check, so they are asked for together and left out.
+            $existingKeys = AdminNotification::query()
+                ->whereIn('dedupe_key', array_column($group, 'dedupe_key'))
+                ->pluck('dedupe_key')
+                ->all();
+            $missing = array_filter($group, fn (array $notification) => ! in_array($notification['dedupe_key'], $existingKeys, true));
+
+            foreach ($missing as $notification) {
+                // Looks for the key once more: another check may be running at the same moment.
+                $created += (int) AdminNotification::firstOrCreate(
+                    ['dedupe_key' => $notification['dedupe_key']],
+                    $notification
+                )->wasRecentlyCreated;
             }
         }
 
-        return $counts;
+        return $created;
     }
 }

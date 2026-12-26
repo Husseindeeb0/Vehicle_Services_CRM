@@ -3,8 +3,10 @@ import { CircleCheck, CircleHelp, TriangleAlert } from 'lucide-react'
 import { getAlert, subscribeToAlerts, type Alert } from '../../helpers/alerts'
 import Button from './Button'
 import Modal from './Modal'
+import RateLimitDialog from './RateLimitDialog'
 
 const SUCCESS_VISIBLE_MS = 3000
+const DEFAULT_WAIT_SECONDS = 60
 
 /** Shows what alerts.ts opens. It is in App once, for the whole site. */
 export default function AlertDialog() {
@@ -15,6 +17,9 @@ export default function AlertDialog() {
   }
   if (alert.kind === 'success') {
     return <SuccessMessage alert={alert} />
+  }
+  if (alert.kind === 'rateLimit') {
+    return <RateLimitDialog alert={alert} waitSeconds={alert.waitSeconds ?? DEFAULT_WAIT_SECONDS} />
   }
 
   const isConfirm = alert.kind === 'confirm'

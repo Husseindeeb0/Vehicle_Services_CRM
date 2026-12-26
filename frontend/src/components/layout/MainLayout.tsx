@@ -5,9 +5,10 @@ import Sidebar from './Sidebar'
 import Header from './Header'
 import Footer from './Footer'
 import ErrorBoundary from '../common/ErrorBoundary'
+import ListMessage from '../common/ListMessage'
 import Loader from '../common/Loader'
 import { extractCurrentAdmin, useLogoutMutation, useMeQuery } from '../../clients/authApi'
-import { api } from '../../store'
+import { api, getErrorMessage, isRateLimited } from '../../store'
 
 export default function MainLayout() {
   const navigate = useNavigate()
@@ -17,16 +18,26 @@ export default function MainLayout() {
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false)
   const closePhoneMenu = useCallback(() => setPhoneMenuOpen(false), [])
 
-  const { data: meData, isLoading, isError } = useMeQuery()
-  const currentAdmin = !isError ? extractCurrentAdmin(meData) : null
+  const { data: meData, isFetching, isError, error } = useMeQuery()
+  // Too many requests does not mean logged out: the admin stays.
+  const mustWait = isRateLimited(error)
+  const currentAdmin = !isError || mustWait ? extractCurrentAdmin(meData) : null
 
   const [logout] = useLogoutMutation()
 
-  if (isLoading) {
+  if (isFetching && !currentAdmin) {
     return <Loader layout="screen" label="Checking session..." />
   }
 
-  if (isError || !currentAdmin) {
+  if (mustWait && !currentAdmin) {
+    return (
+      <div className="min-h-dvh bg-page p-6">
+        <ListMessage isError>{getErrorMessage(error)}</ListMessage>
+      </div>
+    )
+  }
+
+  if (!currentAdmin) {
     return <Navigate to="/login" replace />
   }
 

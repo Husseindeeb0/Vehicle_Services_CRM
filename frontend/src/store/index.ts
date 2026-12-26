@@ -6,6 +6,7 @@ import {
   type FetchArgs,
   type FetchBaseQueryError,
 } from '@reduxjs/toolkit/query/react'
+import { showRateLimit } from '../helpers/alerts'
 
 function getCookie(name: string): string | undefined {
   return document.cookie
@@ -30,9 +31,24 @@ const rawBaseQuery = fetchBaseQuery({
   },
 })
 
+const TAG_TYPES = [
+  'Auth',
+  'Client',
+  'Vehicle',
+  'Status',
+  'Service',
+  'LossReason',
+  'MessageTemplate',
+  'WhatsAppMessage',
+  'Lead',
+  'Deal',
+  'Reminder',
+  'AdminNotification',
+] as const
+
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-/** The one place that handles CSRF cookies and ended sessions (401 -> /login). */
+/** The one place that handles CSRF cookies, ended sessions (401 -> /login) and rate limits (429 -> wait). */
 const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (
   args,
   apiContext,
@@ -51,26 +67,23 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
     window.location.assign('/login')
   }
 
+  if (isRateLimited(result.error)) {
+    const { retry_after: waitSeconds } = result.error.data as { retry_after: number }
+    void showRateLimit(getErrorMessage(result.error), waitSeconds).then((isTimeOver) => {
+      // Loads the lists on the page again, because some of them may have been refused.
+      if (isTimeOver) {
+        apiContext.dispatch(api.util.invalidateTags([...TAG_TYPES]))
+      }
+    })
+  }
+
   return result
 }
 
 /** The one API object. Each file in clients/ adds one controller's endpoints to it. */
 export const api = createApi({
   baseQuery,
-  tagTypes: [
-    'Auth',
-    'Client',
-    'Vehicle',
-    'Status',
-    'Service',
-    'LossReason',
-    'MessageTemplate',
-    'WhatsAppMessage',
-    'Lead',
-    'Deal',
-    'Reminder',
-    'AdminNotification',
-  ],
+  tagTypes: TAG_TYPES,
   endpoints: () => ({}),
 })
 
@@ -78,6 +91,11 @@ export const store = configureStore({
   reducer: { [api.reducerPath]: api.reducer },
   middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(api.middleware),
 })
+
+/** The server refused, because too many requests were sent. */
+export function isRateLimited(error: unknown): error is FetchBaseQueryError {
+  return typeof error === 'object' && error !== null && 'status' in error && error.status === 429
+}
 
 /** The message to show for a failed request (what unwrap() throws). */
 export function getErrorMessage(error: unknown): string {

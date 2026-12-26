@@ -7,7 +7,7 @@ Feature-based: `app/Features/<Feature>/` holds Controllers, Requests, DTOs, Serv
 own `routes.php`. `routes/api.php` loads every feature's `routes.php`.
 Flow: route -> Form Request -> DTO -> Service -> Model -> Resource.
 Features with two models have one subfolder per model in Requests, DTOs and Resources.
-Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination, Idempotency).
+Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination, Idempotency, SecurityHeaders).
 Everything else stays in Laravel's standard folders. Delete a folder's `.gitkeep` once it has a real file.
 
 ## Comments (always, most of all in services)
@@ -37,6 +37,26 @@ Tell the user which points apply, how they are handled and what is still open.
   A lead, status, service or converted deal is already refused by its own rule. A new create endpoint: decide which it is.
 - The key, the record and the answer are saved in one transaction; a failed request keeps no key. The same key with other
   data is a 409. Keys are deleted after 24 hours (`config/idempotency.php`).
+
+## Rate limits (one for all features)
+- All in `RateLimitServiceProvider`: `login`, `api` (every API route, for each admin) and `exports` (Excel, all reports together).
+  A new Excel route needs `->middleware('throttle:exports')`.
+- How many requests and how many seconds: `config/rate_limits.php`, from `.env`.
+- The 429 answer has `message` (what happened and why) and `retry_after` (seconds). The frontend counts it down in one window
+  (`store/index.ts` -> `RateLimitDialog`), so a component does nothing for it.
+
+## Going online
+- Settings: every line marked ONLINE in `.env.example`. `APP_ENV=production` alone also makes the login cookie HTTPS only
+  (`config/session.php`). Then `php artisan config:cache`.
+- `AddSecurityHeaders` (`app/Shared/SecurityHeaders`) covers what Laravel answers. The frontend's files (`dist`) come from the web
+  server, which must send these with them:
+  - `Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+  - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
+    `Strict-Transport-Security: max-age=31536000`
+- The web server: HTTPS only (HTTP redirects), its folder is `backend/public` and never `backend`, `/api` and `/sanctum` on the
+  frontend's own address (no CORS), `expose_php=Off`, and the scheduler (`php artisan schedule:run` every minute).
+- Behind a proxy: `TRUSTED_PROXIES`, or all visitors share one login limit.
+- `composer audit` and `npm audit` right before. Not built, on purpose: backups and error alerts. A real client needs both.
 
 ## Features
 - Auth: the admin account, login, logout, current admin, own profile (name, email) and password. No public registration.
@@ -187,8 +207,7 @@ Do not change these features without asking. Added to them, with permission:
   clients `search`, `include_archived`, `follow_up_due`; vehicles `search`, `client_id`; reminders `search`, `client_id`,
   `state` (pending, overdue, done); templates `search`, `purpose`, `system_key`, `is_active`; messages `search`, `client_id`, `purpose`.
 - `GET /clients/{id}` also has `vehicles_count`, `reminders_count` and `whatsapp_messages_count`, for the tabs.
-- The login limits, per minute: 5 from one address and 10 for one email from all addresses together (`throttle:login`,
-  `config/rate_limits.php`).
+- The login limits: 5 attempts from one address and 10 for one email from all addresses together.
 - Profile page: `PATCH /auth/profile` and `PATCH /auth/password` (asks for the current password; the other devices are logged
   out). The password rule is `Password::defaults()` in `AppServiceProvider`: 8 to 72 characters, nothing else, because this is
   a demo. No forgotten password feature. For a real client: a stronger rule and a reset by email.

@@ -1,10 +1,10 @@
 <?php
 
 use App\Shared\Idempotency\PreventDuplicateRequests;
+use App\Shared\SecurityHeaders\AddSecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -15,8 +15,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // On every answer, also errors.
+        $middleware->append(AddSecurityHeaders::class);
         // Requests from the frontend (SANCTUM_STATEFUL_DOMAINS) get session cookies and CSRF protection.
         $middleware->statefulApi();
+        // The general limit of every API route. All limits are in RateLimitServiceProvider.
+        $middleware->throttleApi('api');
+        // The login page is in the frontend. Without this, a guest who opens an API address in the browser gets a 500, not a 401.
+        $middleware->redirectGuestsTo(fn () => null);
         // For routes that must not save the same form twice.
         $middleware->alias(['idempotent' => PreventDuplicateRequests::class]);
     })
@@ -24,18 +30,4 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-
-        // Every 429 has the same shape, with the seconds to wait.
-        $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
-            if (! $request->is('api/*')) {
-                return null;
-            }
-
-            $headers = $exception->getHeaders();
-
-            return response()->json([
-                'message' => $exception->getMessage(),
-                'retry_after' => (int) ($headers['Retry-After'] ?? 60),
-            ], 429, $headers);
-        });
     })->create();
