@@ -27,7 +27,15 @@ export default function NotificationCard({ notification, onWhatsApp }: Notificat
   }
 
   return (
-    <article className={`flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line px-4.5 py-4 ${isUnread ? 'border-l-4 border-l-primary bg-blue-50/40' : 'bg-slate-50 opacity-70'}`}>
+    // Every click inside marks it as read, also on the buttons and the client's name, so they do not send it again.
+    <article
+      onClick={() => {
+        if (isUnread && !isLoading) {
+          void handleMarkRead()
+        }
+      }}
+      className={`flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line px-4.5 py-4 transition-colors ${isUnread ? 'cursor-pointer border-l-4 border-l-primary bg-blue-50/40' : 'bg-slate-50 opacity-70'}`}
+    >
       <div className="flex min-w-55 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <Badge tone={type.tone}>{type.label}</Badge>
@@ -38,7 +46,7 @@ export default function NotificationCard({ notification, onWhatsApp }: Notificat
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
             Client:{' '}
-            <Link to={`/clients/${notification.client_id}`} className="font-semibold text-blue-600 hover:underline">
+            <Link to={`/reports/clients?client=${notification.client_id}`} className="font-semibold text-blue-600 hover:underline">
               {notification.client?.full_name ?? `Client #${notification.client_id}`}
             </Link>
           </span>
@@ -52,7 +60,7 @@ export default function NotificationCard({ notification, onWhatsApp }: Notificat
           </Button>
         )}
         {isUnread && (
-          <Button variant="successSoft" size="small" disabled={isLoading} onClick={handleMarkRead}>
+          <Button variant="successSoft" size="small" disabled={isLoading}>
             <Check size={13} /> Mark as Read
           </Button>
         )}

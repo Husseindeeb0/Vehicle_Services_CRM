@@ -41,7 +41,7 @@ export default function MessageCard({ message, showClient }: MessageCardProps) {
       <div className="flex min-w-55 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           {showClient && (
-            <Link to={`/clients/${message.client_id}`} className="font-semibold text-blue-600 hover:underline">
+            <Link to={`/reports/clients?client=${message.client_id}`} className="font-semibold text-blue-600 hover:underline">
               {clientName}
             </Link>
           )}

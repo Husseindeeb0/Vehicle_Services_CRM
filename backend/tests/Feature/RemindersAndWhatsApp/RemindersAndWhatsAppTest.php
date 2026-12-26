@@ -330,6 +330,28 @@ class RemindersAndWhatsAppTest extends TestCase
         $this->postJson('/api/whatsapp-messages', $withOther)->assertStatus(409);
     }
 
+    public function test_one_reminder_message_a_day_counted_apart_from_the_follow_up(): void
+    {
+        $this->asAdmin();
+        $this->seed(MessageTemplateSeeder::class);
+        $client = $this->addClient('Ali');
+        $lead = $this->addLead($client, 'Insurance');
+        $send = fn (string $key) => $this->postJson('/api/whatsapp-messages', [
+            'client_id' => $client->client_id,
+            'lead_id' => $lead->lead_id,
+            'message_template_id' => MessageTemplate::where('system_key', $key)->valueOrFail('message_template_id'),
+            'phone' => '1',
+            'body' => 'Hello',
+        ]);
+
+        $send('reminder')->assertCreated()->assertJsonPath('data.purpose', 'reminder');
+        $send('reminder')->assertStatus(409)->assertJsonPath('message', 'A reminder message was already sent to "Ali" today.');
+        $send('follow_up')->assertCreated();
+
+        $this->travel(1)->days();
+        $send('reminder')->assertCreated();
+    }
+
     public function test_general_allows_only_the_welcome_template_or_a_written_text(): void
     {
         $this->asAdmin();
@@ -420,7 +442,7 @@ class RemindersAndWhatsAppTest extends TestCase
         $old->refresh()->update(['name' => 'Renamed']);
         $this->seed(MessageTemplateSeeder::class);
 
-        $this->assertDatabaseCount('message_templates', 2);
+        $this->assertDatabaseCount('message_templates', 3);
         $this->assertSame(['welcome', 'Renamed', 'Hi'], [$old->system_key, $old->name, $old->body]);
         $this->asAdmin()->getJson('/api/message-templates?system_key=welcome')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.name', 'Renamed');
         $this->deleteJson("/api/message-templates/{$old->message_template_id}")->assertStatus(409);

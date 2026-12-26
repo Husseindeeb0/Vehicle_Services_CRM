@@ -110,6 +110,14 @@ export const clientApi = api.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, id) => ['Client', { type: 'Client', id }],
     }),
+
+    deleteClient: builder.mutation<{ message: string }, number>({
+      query: (id) => ({
+        url: `/clients/${id}/force`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, id) => ['Client', { type: 'Client', id }, 'AdminNotification'],
+    }),
   }),
 })
 
@@ -120,4 +128,5 @@ export const {
   useCreateClientMutation,
   useUpdateClientMutation,
   useArchiveClientMutation,
+  useDeleteClientMutation,
 } = clientApi

@@ -1,16 +1,12 @@
 import { Car } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useGetClientQuery, type Client } from '../../../clients/clientApi'
+import type { Client } from '../../../clients/clientApi'
 import { formatDay } from '../../../helpers/dates'
 import { formatPlate } from '../../../helpers/vehicles'
 import Badge from '../../common/Badge'
 
 /** The client's personal data and vehicles. */
-export default function ClientReportProfile({ client: chosenClient }: { client: Client }) {
-  // The dropdown's client is shown until the full one, with all vehicles, arrives.
-  const { data } = useGetClientQuery(chosenClient.client_id)
-  const client = data?.data ?? chosenClient
-
+export default function ClientReportProfile({ client }: { client: Client }) {
   return (
     <section className="rounded-xl border border-line bg-surface p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

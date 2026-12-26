@@ -24,6 +24,7 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('admins', AdminController::class)->except(['update']);
     Route::apiResource('clients', ClientController::class)->middlewareFor('store', 'idempotent');
+    Route::delete('clients/{client}/force', [ClientController::class, 'forceDelete']);
     Route::apiResource('vehicles', VehicleController::class)->middlewareFor('store', 'idempotent');
     Route::apiResource('reminders', ReminderController::class)->middlewareFor('store', 'idempotent');
     Route::patch('reminders/{reminder}/done', [ReminderController::class, 'markAsDone']);

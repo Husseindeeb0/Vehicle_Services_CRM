@@ -5,6 +5,7 @@ namespace App\Features\Clients\Services;
 use App\Features\Clients\Models\Client;
 use App\Shared\Pagination\PaginationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class ClientService
 {
@@ -58,5 +59,27 @@ class ClientService
         $client->update(['archived_at' => now()]);
 
         return $client->fresh(['status', 'vehicles']);
+    }
+
+    /**
+     * Permanently deletes a client only when they have no related records (for clients added by mistake).
+     */
+    public function delete(Client $client): void
+    {
+        if (
+            $client->leads()->exists()
+            || $client->vehicles()->exists()
+            || $client->reminders()->exists()
+            || $client->whatsappMessages()->exists()
+        ) {
+            abort(409, "\"{$client->full_name}\" has related records (leads, vehicles, reminders, or messages), so it cannot be deleted. Archive the client instead.");
+        }
+
+        DB::transaction(function () use ($client): void {
+            // The scheduled check creates these alerts by itself, so they do not stop the delete. They mean nothing without
+            // the client, and the database refuses to delete a client who still has them.
+            $client->notifications()->delete();
+            $client->delete();
+        });
     }
 }

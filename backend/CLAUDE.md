@@ -40,11 +40,11 @@ Tell the user which points apply, how they are handled and what is still open.
 
 ## Features
 - Auth: the admin account, login, logout, current admin, own profile (name, email) and password. No public registration.
-- Clients: clients, their vehicles, follow-up date. Never deleted, only hidden or blocked.
+- Clients: clients, their vehicles, follow-up date. Archived or blocked; deleted only when added by mistake.
 - ServiceCatalog: services and optional sub-services.
 - Statuses: one table for clients, leads and deals, separated by a type.
 - LossReasons: editable reasons for lost leads, optionally linked to a service.
-- WhatsApp: message templates (two fixed ones, welcome and follow-up, and the admin's own) and a record of sent messages.
+- WhatsApp: message templates (three fixed ones, welcome, follow-up and reminder, and the admin's own) and a record of sent messages.
 - Leads, Deals, Reminders.
 - Reports: reads the other features' data, no tables of its own. Built: deals, clients and services.
 
@@ -68,7 +68,8 @@ Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id`
 - An admin cannot delete their own account, and the last admin account is never deleted.
 - Cancelled deals get no expiry notifications.
 - A lead's vehicle must belong to its client, and its sub-service to its service: checked in the service, not the database.
-- Clients are archived (`archived_at`), never deleted. Services, sub-services, loss reasons and
+- Clients are archived (`archived_at`). `DELETE /clients/{id}/force` deletes one added by mistake: refused (409) with leads,
+  vehicles, reminders or messages; the client's notifications are deleted too. Services, sub-services, loss reasons and
   templates are deleted only while unused, else `is_active = false`: old records must keep them. Statuses have no `is_active`.
 - The welcome message sets `clients.welcome_sent_at`; a second one is refused.
 - `admin_notifications.dedupe_key` is unique, so the scheduled check never repeats a notification.
@@ -161,11 +162,11 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 
 ## WhatsApp message rules (built)
 Checked in `WhatsAppService->checkMessage`, the same when WhatsApp opens (`prepare`) and when the message is saved.
-- The template decides the rules, by `message_templates.system_key` (welcome, follow_up), never by its name or by a
+- The template decides the rules, by `message_templates.system_key` (welcome, follow_up, reminder), never by its name or by a
   `purpose` from the client. The admin can rename and edit a fixed template, but not delete it. Every other template has
   no key and no special rule.
 - Welcome: with or without a lead, once per client. Only the fixed template counts: a text the admin typed never does.
-- Follow-up: once per client a day.
+- Follow-up: once per client a day. Reminder: the same, counted separately.
 - Every template except the welcome needs a lead (`lead_id`; a deal is chosen through its lead).
 - A message can be about an open lead or an active deal (`Lead::openOrWithActiveDeal`, `Deal::active`: not cancelled, not
   expired). Lost leads and cancelled or expired deals are refused. `GET /whatsapp-messages/leads?client_id=` lists the
@@ -175,7 +176,7 @@ Checked in `WhatsAppService->checkMessage`, the same when WhatsApp opens (`prepa
 - A placeholder without a value is refused, so a client never receives "{service}".
 
 ## Seeders
-- `DatabaseSeeder` runs what every installation needs, also `MessageTemplateSeeder` (the two fixed templates). In a database
+- `DatabaseSeeder` runs what every installation needs, also `MessageTemplateSeeder` (the three fixed templates). In a database
   from before the keys it gives the key to the existing template instead of adding a second one.
 - `DemoDataSeeder` is sample data: 20 clients with a year of leads, deals, reminders and messages. Run alone with
   `php artisan db:seed --class=DemoDataSeeder`. It skips clients it already added and refuses to run in production.
@@ -206,5 +207,5 @@ Rules the finished features must follow:
   30 and 7 days before `expires_at`. It never sends a message or saves one as sent. `dedupe_key` stops repeats.
 - A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
   admin can undo it: delete the row (and clear `clients.welcome_sent_at` for a welcome). Then the lead can be deleted again.
-- Welcome once per client, a follow-up once per day, only active templates. Blocked (by `system_key`, not by name) and
+- Welcome once per client, a follow-up and a reminder once per day each, only active templates. Blocked (by `system_key`, not by name) and
   archived clients get no messages, new reminders or notifications.

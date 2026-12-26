@@ -3,6 +3,7 @@
 namespace App\Features\Clients\Models;
 
 use App\Features\Leads\Models\Lead;
+use App\Features\Reminders\Models\AdminNotification;
 use App\Features\Reminders\Models\Reminder;
 use App\Features\Statuses\Models\Status;
 use App\Features\WhatsApp\Models\WhatsAppMessage;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A car owner the office works with. Never deleted: archived instead.
+ * A car owner the office works with. Archived when no longer needed; deleted only when added by mistake.
  */
 class Client extends Model
 {
@@ -58,6 +59,11 @@ class Client extends Model
     public function reminders(): HasMany
     {
         return $this->hasMany(Reminder::class, 'client_id', 'client_id');
+    }
+
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(AdminNotification::class, 'client_id', 'client_id');
     }
 
     public function whatsappMessages(): HasMany

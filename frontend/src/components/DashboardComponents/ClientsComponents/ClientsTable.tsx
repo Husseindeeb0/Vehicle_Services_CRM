@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useGetClientsQuery, type Client } from '../../../clients/clientApi'
+import { useDeleteClientMutation, useGetClientsQuery, type Client } from '../../../clients/clientApi'
+import { confirmAction, showError } from '../../../helpers/alerts'
 import { useArchiveClient } from '../../../hooks/useArchiveClient'
 import { usePagedSearch } from '../../../hooks/usePagedSearch'
+import { getErrorMessage } from '../../../store'
 import Input from '../../common/Input'
 import PagedList from '../../common/PagedList'
 import Table from '../../common/Table'
@@ -18,7 +20,25 @@ export default function ClientsTable({ showArchived, onShowArchivedChange, onEdi
   const { page, setPage, searchInput, setSearchInput, search } = usePagedSearch()
   const { data, error, isFetching } = useGetClientsQuery({ page, search: search || undefined, include_archived: showArchived || undefined })
   const { archive } = useArchiveClient()
+  const [deleteClient] = useDeleteClientMutation()
   const [whatsAppClient, setWhatsAppClient] = useState<Client | null>(null)
+
+  const handleDelete = async (client: Client) => {
+    const confirmed = await confirmAction({
+      title: 'Delete Client',
+      message: `Permanently delete "${client.full_name}"? Clients with related leads, vehicles, reminders, or messages cannot be deleted and must be archived instead.`,
+      confirmLabel: 'Delete Client',
+    })
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      await deleteClient(client.client_id).unwrap()
+    } catch (err) {
+      showError(getErrorMessage(err))
+    }
+  }
 
   return (
     <section aria-label="Clients">
@@ -49,7 +69,14 @@ export default function ClientsTable({ showArchived, onShowArchivedChange, onEdi
         {(clients) => (
           <Table columns={['Client', 'Phone', 'Vehicle', 'Status', 'Follow-up', 'Actions']}>
             {clients.map((client) => (
-              <ClientRow key={client.client_id} client={client} onEdit={() => onEdit(client)} onWhatsApp={() => setWhatsAppClient(client)} onArchive={() => archive(client)} />
+              <ClientRow
+                key={client.client_id}
+                client={client}
+                onEdit={() => onEdit(client)}
+                onWhatsApp={() => setWhatsAppClient(client)}
+                onArchive={() => archive(client)}
+                onDelete={() => void handleDelete(client)}
+              />
             ))}
           </Table>
         )}

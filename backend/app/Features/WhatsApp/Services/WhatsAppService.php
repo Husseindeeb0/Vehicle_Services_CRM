@@ -60,7 +60,7 @@ class WhatsAppService
 
     public function deleteTemplate(MessageTemplate $template): void
     {
-        // System templates (welcome, follow_up) can be edited, never deleted.
+        // System templates (welcome, follow_up, reminder) can be edited, never deleted.
         if ($template->system_key !== null) {
             abort(409, "\"{$template->name}\" is a system template, so it cannot be deleted. You can edit it instead.");
         }
@@ -318,22 +318,23 @@ class WhatsAppService
     }
 
     /**
-     * One follow-up message per client a day. Undoing today's message allows another one.
+     * One follow-up or reminder message per client a day. Undoing today's message allows another one.
      */
     private function ensureNoFollowUpToday(Client $client, ?MessagePurpose $purpose): void
     {
-        if ($purpose !== MessagePurpose::FollowUp) {
+        if (! in_array($purpose, [MessagePurpose::FollowUp, MessagePurpose::Reminder], true)) {
             return;
         }
 
         $alreadySent = WhatsAppMessage::query()
             ->where('client_id', $client->client_id)
-            ->where('purpose', MessagePurpose::FollowUp)
+            ->where('purpose', $purpose)
             ->whereDate('created_at', today())
             ->exists();
 
         if ($alreadySent) {
-            abort(409, "A follow-up message was already sent to \"{$client->full_name}\" today.");
+            $label = $purpose === MessagePurpose::Reminder ? 'reminder' : 'follow-up';
+            abort(409, "A {$label} message was already sent to \"{$client->full_name}\" today.");
         }
     }
 
