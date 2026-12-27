@@ -15,6 +15,17 @@ export interface LoginRequest {
   password: string
 }
 
+export interface UpdateProfilePayload {
+  name: string
+  email: string
+}
+
+export interface ChangePasswordPayload {
+  current_password: string
+  password: string
+  password_confirmation: string
+}
+
 export interface LoginResponse {
   message?: string
   data?: {
@@ -41,6 +52,23 @@ export const authApi = api.injectEndpoints({
       providesTags: ['Auth'],
     }),
 
+    updateProfile: builder.mutation<{ message: string; data: AdminUser }, UpdateProfilePayload>({
+      query: (body) => ({
+        url: '/auth/profile',
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Auth'],
+    }),
+
+    changePassword: builder.mutation<{ message: string }, ChangePasswordPayload>({
+      query: (body) => ({
+        url: '/auth/password',
+        method: 'PATCH',
+        body,
+      }),
+    }),
+
     logout: builder.mutation<{ message?: string }, void>({
       query: () => ({
         url: '/auth/logout',
@@ -61,4 +89,4 @@ export function extractCurrentAdmin(
   return wrapped.data ?? wrapped.admin ?? wrapped.user ?? null
 }
 
-export const { useLoginMutation, useMeQuery, useLogoutMutation } = authApi
+export const { useLoginMutation, useMeQuery, useUpdateProfileMutation, useChangePasswordMutation, useLogoutMutation } = authApi

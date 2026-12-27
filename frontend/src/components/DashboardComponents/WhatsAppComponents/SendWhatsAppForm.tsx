@@ -10,6 +10,7 @@ import {
   type MessageLead,
 } from '../../../clients/whatsappMessageApi'
 import { buildWhatsAppUrl } from '../../../helpers/whatsapp'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage, getValidationErrors } from '../../../store'
 import Button from '../../common/Button'
 import FormError from '../../common/FormError'
@@ -46,6 +47,7 @@ export default function SendWhatsAppForm({ client: fixedClient = null, leadId: f
   const [isWhatsAppOpened, setIsWhatsAppOpened] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const idempotencyKey = useIdempotencyKey()
   const [prepareMessage, { isLoading: isOpening }] = usePrepareWhatsAppMessageMutation()
   const [logMessage, { isLoading: isSaving }] = useLogWhatsAppMessageMutation()
 
@@ -129,6 +131,7 @@ export default function SendWhatsAppForm({ client: fixedClient = null, leadId: f
 
     try {
       await logMessage({
+        idempotency_key: idempotencyKey,
         client_id: client.client_id,
         lead_id: leadId,
         message_template_id: template?.message_template_id ?? null,
@@ -173,7 +176,7 @@ export default function SendWhatsAppForm({ client: fixedClient = null, leadId: f
       </FormField>
 
       <FormField label="Message *" error={fieldErrors.body}>
-        <Textarea required rows={4} placeholder={isFilling ? 'Filling the template...' : 'Write your WhatsApp message...'} disabled={isFilling} value={body} onChange={(event) => setEditedBody(event.target.value)} />
+        <Textarea required maxLength={4000} rows={4} placeholder={isFilling ? 'Filling the template...' : 'Write your WhatsApp message...'} disabled={isFilling} value={body} onChange={(event) => setEditedBody(event.target.value)} />
       </FormField>
 
       {isWhatsAppOpened && (

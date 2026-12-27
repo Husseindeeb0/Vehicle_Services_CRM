@@ -60,7 +60,7 @@ class WhatsAppService
 
     public function deleteTemplate(MessageTemplate $template): void
     {
-        // System templates (welcome, follow_up) can be edited, never deleted.
+        // System templates (welcome, follow_up, reminder) can be edited, never deleted.
         if ($template->system_key !== null) {
             abort(409, "\"{$template->name}\" is a system template, so it cannot be deleted. You can edit it instead.");
         }

@@ -6,6 +6,8 @@ use App\Features\Auth\Models\Admin;
 use App\Features\Clients\Models\Client;
 use App\Features\Clients\Models\Vehicle;
 use App\Features\Leads\Models\Lead;
+use App\Features\Reminders\Models\AdminNotification;
+use App\Features\Reminders\Services\AdminNotificationService;
 use App\Features\ServiceCatalog\Models\Service;
 use App\Features\Statuses\Models\Status;
 use Database\Seeders\StatusSeeder;
@@ -55,6 +57,22 @@ class ClientsTest extends TestCase
         $this->postJson('/api/reminders', ['title' => str_repeat('1', 151)])->assertJsonValidationErrors('title');
         $this->postJson('/api/message-templates', ['name' => str_repeat('1', 101)])->assertJsonValidationErrors('name');
         $this->postJson('/api/whatsapp-messages', ['phone' => str_repeat('1', 21)])->assertJsonValidationErrors('phone');
+    }
+
+    public function test_a_client_added_by_mistake_is_deleted_with_their_notifications(): void
+    {
+        $client = $this->addClient(['follow_up_date' => today()]);
+        app(AdminNotificationService::class)->generateDailyNotifications();
+        $this->assertSame(1, AdminNotification::where('client_id', $client->client_id)->count());
+
+        $vehicle = Vehicle::create(['client_id' => $client->client_id, 'plate_number' => '1234']);
+        $this->deleteJson("/api/clients/{$client->client_id}/force")->assertConflict();
+        $this->assertSame(1, AdminNotification::count());
+
+        $vehicle->delete();
+        $this->deleteJson("/api/clients/{$client->client_id}/force")->assertOk();
+        $this->assertModelMissing($client);
+        $this->assertSame(0, AdminNotification::count());
     }
 
     public function test_a_vehicle_with_leads_is_not_deleted(): void

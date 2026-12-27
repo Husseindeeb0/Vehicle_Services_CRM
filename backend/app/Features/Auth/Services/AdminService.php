@@ -4,6 +4,7 @@ namespace App\Features\Auth\Services;
 
 use App\Features\Auth\Models\Admin;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AdminService
@@ -33,8 +34,22 @@ class AdminService
         return $admin->fresh();
     }
 
-    public function delete(Admin $admin): void //deleting an existing admin record from the database.
+    /**
+     * Deletes another admin's account. The last account always stays, or nobody could log in anymore.
+     */
+    public function delete(Admin $admin, Admin $loggedInAdmin): void
     {
-        $admin->delete();
+        DB::transaction(function () use ($admin, $loggedInAdmin): void {
+            // The lock makes a second delete wait, so two admins deleting each other cannot leave no account.
+            if (Admin::query()->lockForUpdate()->count() <= 1) {
+                abort(409, 'This is the only admin account, so it cannot be deleted.');
+            }
+
+            if ($admin->is($loggedInAdmin)) {
+                abort(409, 'You cannot delete your own account. Another admin has to do it.');
+            }
+
+            $admin->delete();
+        });
     }
 }

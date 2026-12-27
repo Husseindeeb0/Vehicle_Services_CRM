@@ -24,6 +24,11 @@ class MessageTemplateSeeder extends Seeder
             'Follow-Up',
             'Hello {client_name}, just following up with you regarding {service} for your vehicle {plate_number}.'
         );
+        $this->addFixedTemplate(
+            MessagePurpose::Reminder,
+            'Reminder',
+            'Hello {client_name}, this is a reminder about {service} for your vehicle {plate_number}.'
+        );
     }
 
     private function addFixedTemplate(MessagePurpose $key, string $name, string $body): void

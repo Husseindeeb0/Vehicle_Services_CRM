@@ -18,7 +18,11 @@ export default function ClientRow({ client, onEdit, onWhatsApp, onArchive, onDel
   return (
     <tr className={`border-b border-line last:border-b-0 hover:bg-slate-50 ${client.archived_at ? 'bg-slate-50 opacity-60' : ''}`}>
       <td className="px-4 py-3.5 wrap-anywhere">
+<<<<<<< HEAD
         <Link to={`/reports/clients?client_id=${client.client_id}`} className="font-semibold text-blue-600 hover:underline">
+=======
+        <Link to={`/reports/clients?client=${client.client_id}`} className="font-semibold text-blue-600 hover:underline">
+>>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
           {client.full_name}
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">

@@ -19,8 +19,8 @@ export const lossReasonApi = api.injectEndpoints({
       }),
       providesTags: ['LossReason'],
     }),
-    createLossReason: build.mutation<LossReason, CreateLossReasonRequest>({
-      query: (body) => ({ url: 'loss-reasons', method: 'POST', body }),
+    createLossReason: build.mutation<LossReason, CreateLossReasonRequest & { idempotency_key: string }>({
+      query: ({ idempotency_key, ...body }) => ({ url: 'loss-reasons', method: 'POST', headers: { 'Idempotency-Key': idempotency_key }, body }),
       transformResponse: (response: ItemResponse<LossReason>) => response.data,
       invalidatesTags: ['LossReason'],
     }),

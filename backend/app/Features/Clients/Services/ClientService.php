@@ -31,11 +31,11 @@ class ClientService
 
         if ($search) {
             // Grouped, or the "or" would also cancel the archived filter.
-            $query->where(fn ($query) => $query
-                ->where('full_name', 'like', '%'.$search.'%')
-                ->orWhere('phone', 'like', '%'.$search.'%')
-                ->orWhere('email', 'like', '%'.$search.'%')
-                ->orWhereHas('vehicles', fn ($query) => $query->whereAny(['plate_number', 'make', 'model'], 'like', '%'.$search.'%')));
+            $query->where(fn($query) => $query
+                ->where('full_name', 'like', '%' . $search . '%')
+                ->orWhere('phone', 'like', '%' . $search . '%')
+                ->orWhere('email', 'like', '%' . $search . '%')
+                ->orWhereHas('vehicles', fn($query) => $query->whereAny(['plate_number', 'make', 'model'], 'like', '%' . $search . '%')));
         }
 
         return $this->paginationService->paginate($query);
@@ -100,6 +100,11 @@ class ClientService
             abort(409, "\"{$client->full_name}\" has related records (leads, vehicles, reminders, or messages), so it cannot be deleted. Archive the client instead.");
         }
 
-        $client->delete();
+        DB::transaction(function () use ($client): void {
+            // The scheduled check creates these alerts by itself, so they do not stop the delete. They mean nothing without
+            // the client, and the database refuses to delete a client who still has them.
+            $client->notifications()->delete();
+            $client->delete();
+        });
     }
 }

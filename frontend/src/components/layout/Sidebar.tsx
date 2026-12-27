@@ -3,6 +3,7 @@ import {
   Car,
   ChevronsLeft,
   ChevronsRight,
+  CircleUser,
   Clock,
   FileText,
   MessageSquare,
@@ -182,6 +183,16 @@ export default function Sidebar({ collapsed, onToggle, isOpenOnPhone, onClose }:
             })}
           </div>
         </nav>
+
+        {/* Outside the list of pages, so it always stays at the bottom. */}
+        <div className="flex shrink-0 flex-col border-t border-slate-800 p-3">
+          <NavLink to="/profile" onClick={onClose} className={linkClass} title={collapsed ? 'Profile' : undefined}>
+            <span className="inline-flex w-5 shrink-0 items-center justify-center">
+              <CircleUser size={18} strokeWidth={2} />
+            </span>
+            {!collapsed && <span>Profile</span>}
+          </NavLink>
+        </div>
       </aside>
     </>
   )

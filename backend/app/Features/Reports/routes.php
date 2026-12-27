@@ -9,12 +9,12 @@ Route::middleware('auth:sanctum')->get('reports/clients/{client}/services', [Cli
 
 Route::middleware('auth:sanctum')->prefix('reports/services')->group(function () {
     Route::get('/', [ServiceReportController::class, 'index']);
-    Route::get('export', [ServiceReportController::class, 'export']);
+    Route::get('export', [ServiceReportController::class, 'export'])->middleware('throttle:exports');
 });
 
 // Reports only read. The three endpoints take the same filters, so the screen, the totals and the file always agree.
 Route::middleware('auth:sanctum')->prefix('reports/deals')->group(function () {
     Route::get('/', [DealReportController::class, 'index']);
     Route::get('summary', [DealReportController::class, 'summary']);
-    Route::get('export', [DealReportController::class, 'export']);
+    Route::get('export', [DealReportController::class, 'export'])->middleware('throttle:exports');
 });

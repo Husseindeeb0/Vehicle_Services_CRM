@@ -4,9 +4,11 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import Footer from './Footer'
+import ErrorBoundary from '../common/ErrorBoundary'
+import ListMessage from '../common/ListMessage'
 import Loader from '../common/Loader'
 import { extractCurrentAdmin, useLogoutMutation, useMeQuery } from '../../clients/authApi'
-import { api } from '../../store'
+import { api, getErrorMessage, isRateLimited } from '../../store'
 
 export default function MainLayout() {
   const navigate = useNavigate()
@@ -16,16 +18,26 @@ export default function MainLayout() {
   const [phoneMenuOpen, setPhoneMenuOpen] = useState(false)
   const closePhoneMenu = useCallback(() => setPhoneMenuOpen(false), [])
 
-  const { data: meData, isLoading, isError } = useMeQuery()
-  const currentAdmin = !isError ? extractCurrentAdmin(meData) : null
+  const { data: meData, isFetching, isError, error } = useMeQuery()
+  // Too many requests does not mean logged out: the admin stays.
+  const mustWait = isRateLimited(error)
+  const currentAdmin = !isError || mustWait ? extractCurrentAdmin(meData) : null
 
   const [logout] = useLogoutMutation()
 
-  if (isLoading) {
+  if (isFetching && !currentAdmin) {
     return <Loader layout="screen" label="Checking session..." />
   }
 
-  if (isError || !currentAdmin) {
+  if (mustWait && !currentAdmin) {
+    return (
+      <div className="min-h-dvh bg-page p-6">
+        <ListMessage isError>{getErrorMessage(error)}</ListMessage>
+      </div>
+    )
+  }
+
+  if (!currentAdmin) {
     return <Navigate to="/login" replace />
   }
 
@@ -64,10 +76,13 @@ export default function MainLayout() {
         />
 
         <main className="flex-1 w-full max-w-[1300px] mx-auto p-6">
-          {/* While a page's file downloads, the menu stays visible. Without the key, the previous page would stay instead. */}
-          <Suspense key={pathname} fallback={<Loader layout="page" />}>
-            <Outlet />
-          </Suspense>
+          {/* While a page's file downloads, or if the page crashes, the menu stays visible.
+              The key starts fresh for each page. Without it, the previous page or the crash message would stay. */}
+          <ErrorBoundary key={pathname}>
+            <Suspense fallback={<Loader layout="page" />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
 
         <Footer />

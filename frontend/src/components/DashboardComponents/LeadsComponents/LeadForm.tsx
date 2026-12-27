@@ -119,6 +119,7 @@ export default function LeadForm({ lead, statuses, onClose }: LeadFormProps) {
         </FormField>
         <FormField label="Due date">
           <Input type="date" value={form.due_date} onChange={(event) => set({ due_date: event.target.value })} />
+          <span className="mt-1 block text-sm text-muted">The last day to finish this lead: convert it to a deal, or mark it as lost. After this day, an open lead is shown as overdue.</span>
         </FormField>
       </div>
       <FormField label="Notes" error={errors.notes}>

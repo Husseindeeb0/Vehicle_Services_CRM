@@ -3,6 +3,7 @@ import { Car, Plus, Trash2 } from 'lucide-react'
 import { useCreateClientMutation, useUpdateClientMutation, type Client, type ClientVehiclePayload } from '../../../clients/clientApi'
 import { useGetStatusesQuery } from '../../../clients/statusApi'
 import { useCreateVehicleMutation } from '../../../clients/vehicleApi'
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey'
 import { getErrorMessage, getValidationErrors } from '../../../store'
 import Button from '../../common/Button'
 import FormActions from '../../common/FormActions'
@@ -45,6 +46,9 @@ function ClientFormBody({ client, onClose }: Omit<ClientFormModalProps, 'open'>)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const { data: statuses = [], error: statusesError } = useGetStatusesQuery('client')
+  // Two requests, so two keys.
+  const clientKey = useIdempotencyKey()
+  const vehicleKey = useIdempotencyKey()
   const [createClient, { isLoading: isCreating }] = useCreateClientMutation()
   const [updateClient, { isLoading: isUpdating }] = useUpdateClientMutation()
   const [createVehicle, { isLoading: isCreatingVehicle }] = useCreateVehicleMutation()
@@ -103,11 +107,15 @@ function ClientFormBody({ client, onClose }: Omit<ClientFormModalProps, 'open'>)
           vehicles: vehiclePayloads,
         }).unwrap()
       } else {
+<<<<<<< HEAD
         const hasVehicle = Object.values(vehicleForm).some((value) => value.trim() !== '')
         const newClient = savedClient ?? (await createClient(getClientPayload(form, statusId)).unwrap()).data
+=======
+        const newClient = savedClient ?? (await createClient({ idempotency_key: clientKey, ...getClientPayload(form, statusId) }).unwrap()).data
+>>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
         setSavedClient(newClient)
         if (hasVehicle) {
-          await createVehicle(getVehiclePayload(newClient.client_id, vehicleForm)).unwrap()
+          await createVehicle({ idempotency_key: vehicleKey, ...getVehiclePayload(newClient.client_id, vehicleForm) }).unwrap()
         }
       }
       onClose()

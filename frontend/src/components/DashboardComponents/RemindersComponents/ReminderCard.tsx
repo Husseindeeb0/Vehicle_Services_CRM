@@ -58,7 +58,7 @@ export default function ReminderCard({ reminder, showClient, onEdit }: ReminderC
           {showClient && (
             <span>
               Client:{' '}
-              <Link to={`/clients/${reminder.client_id}`} className="font-semibold text-blue-600 hover:underline">
+              <Link to={`/reports/clients?client=${reminder.client_id}`} className="font-semibold text-blue-600 hover:underline">
                 {reminder.client?.full_name ?? `Client #${reminder.client_id}`}
               </Link>
             </span>

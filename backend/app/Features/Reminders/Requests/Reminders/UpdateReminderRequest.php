@@ -15,7 +15,7 @@ class UpdateReminderRequest extends FormRequest
     {
         return [
             'title' => ['sometimes', 'string', 'max:150'],
-            'note' => ['nullable', 'string'],
+            'note' => ['nullable', 'string', 'max:2000'],
             'remind_at' => ['sometimes', 'date'],
             'done_at' => ['nullable', 'date'],
         ];

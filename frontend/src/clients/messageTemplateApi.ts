@@ -8,7 +8,7 @@ export interface MessageTemplate {
   message_template_id: number
   purpose?: MessagePurpose | null
   /** Only the fixed templates have one. The rules use it, so they can be edited but not deleted. */
-  system_key?: 'welcome' | 'follow_up' | null
+  system_key?: MessagePurpose | null
   name: string
   body: string
   is_active: boolean
@@ -56,11 +56,12 @@ export const messageTemplateApi = api.injectEndpoints({
 
     createMessageTemplate: builder.mutation<
       { message: string; data: MessageTemplate },
-      StoreMessageTemplatePayload
+      StoreMessageTemplatePayload & { idempotency_key: string }
     >({
-      query: (body) => ({
+      query: ({ idempotency_key, ...body }) => ({
         url: '/message-templates',
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
       invalidatesTags: ['MessageTemplate'],

@@ -7,7 +7,7 @@ Feature-based: `app/Features/<Feature>/` holds Controllers, Requests, DTOs, Serv
 own `routes.php`. `routes/api.php` loads every feature's `routes.php`.
 Flow: route -> Form Request -> DTO -> Service -> Model -> Resource.
 Features with two models have one subfolder per model in Requests, DTOs and Resources.
-Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination).
+Code used by all features is in `app/Shared/<Topic>/`, only when it has one clear purpose (now: Pagination, Idempotency, SecurityHeaders).
 Everything else stays in Laravel's standard folders. Delete a folder's `.gitkeep` once it has a real file.
 
 ## Comments (always, most of all in services)
@@ -30,20 +30,48 @@ Tell the user which points apply, how they are handled and what is still open.
   scrolling and add them to the list, until `meta.current_page` equals `meta.last_page`.
 - Not paginated: `GET /statuses`, a short list, and `GET /reports/services`, whose chart and totals need every service.
 
+## Duplicate requests (one for all features)
+- `->middleware('idempotent')` (`app/Shared/Idempotency`) stops the same form from being saved twice. The frontend sends one UUID
+  for each opened form in `Idempotency-Key` (`useIdempotencyKey`); the same key gives the first answer again.
+- Used only where no other rule refuses a copy: clients, vehicles, reminders, message templates, WhatsApp messages, loss reasons.
+  A lead, status, service or converted deal is already refused by its own rule. A new create endpoint: decide which it is.
+- The key, the record and the answer are saved in one transaction; a failed request keeps no key. The same key with other
+  data is a 409. Keys are deleted after 24 hours (`config/idempotency.php`).
+
+## Rate limits (one for all features)
+- All in `RateLimitServiceProvider`: `login`, `api` (every API route, for each admin) and `exports` (Excel, all reports together).
+  A new Excel route needs `->middleware('throttle:exports')`.
+- How many requests and how many seconds: `config/rate_limits.php`, from `.env`.
+- The 429 answer has `message` (what happened and why) and `retry_after` (seconds). The frontend counts it down in one window
+  (`store/index.ts` -> `RateLimitDialog`), so a component does nothing for it.
+
+## Going online
+- Settings: every line marked ONLINE in `.env.example`. `APP_ENV=production` alone also makes the login cookie HTTPS only
+  (`config/session.php`). Then `php artisan config:cache`.
+- `AddSecurityHeaders` (`app/Shared/SecurityHeaders`) covers what Laravel answers. The frontend's files (`dist`) come from the web
+  server, which must send these with them:
+  - `Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+  - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`,
+    `Strict-Transport-Security: max-age=31536000`
+- The web server: HTTPS only (HTTP redirects), its folder is `backend/public` and never `backend`, `/api` and `/sanctum` on the
+  frontend's own address (no CORS), `expose_php=Off`, and the scheduler (`php artisan schedule:run` every minute).
+- Behind a proxy: `TRUSTED_PROXIES`, or all visitors share one login limit.
+- `composer audit` and `npm audit` right before. Not built, on purpose: backups and error alerts. A real client needs both.
+
 ## Features
-- Auth: the admin account, login, logout, current admin. No public registration.
-- Clients: clients, their vehicles, follow-up date. Never deleted, only hidden or blocked.
+- Auth: the admin account, login, logout, current admin, own profile (name, email) and password. No public registration.
+- Clients: clients, their vehicles, follow-up date. Archived or blocked; deleted only when added by mistake.
 - ServiceCatalog: services and optional sub-services.
 - Statuses: one table for clients, leads and deals, separated by a type.
 - LossReasons: editable reasons for lost leads, optionally linked to a service.
-- WhatsApp: message templates (two fixed ones, welcome and follow-up, and the admin's own) and a record of sent messages.
+- WhatsApp: message templates (three fixed ones, welcome, follow-up and reminder, and the admin's own) and a record of sent messages.
 - Leads, Deals, Reminders.
 - Reports: reads the other features' data, no tables of its own. Built: deals, clients and services.
 
 ## Tables (table: feature)
 admins: Auth. statuses: Statuses. clients, vehicles: Clients. services, sub_services: ServiceCatalog.
 loss_reasons: LossReasons. message_templates, whatsapp_messages: WhatsApp. leads: Leads. deals: Deals.
-reminders, admin_notifications: Reminders.
+reminders, admin_notifications: Reminders. idempotency_keys: Shared/Idempotency.
 Columns, foreign keys and indexes are in the migrations; models have fillable, casts and relationships.
 Enums: Statuses (StatusType, StatusKey), WhatsApp (MessagePurpose), Reminders (NotificationType).
 Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id` keeps its name: Laravel requires it.
@@ -57,9 +85,11 @@ Login uses `Auth/Models/Admin` (Laravel's `User` is removed). `sessions.user_id`
 - Reports are their own feature, one page per report, with every detail. The normal tables stay short because of them.
 - Rules use `statuses.system_key` (blocked, won, lost, cancelled), never a status name. The seeder creates these rows; the
   admin can rename and recolor them, but never sees or sets the key. Statuses the admin adds have a null key.
+- An admin cannot delete their own account, and the last admin account is never deleted.
 - Cancelled deals get no expiry notifications.
 - A lead's vehicle must belong to its client, and its sub-service to its service: checked in the service, not the database.
-- Clients are archived (`archived_at`), never deleted. Services, sub-services, loss reasons and
+- Clients are archived (`archived_at`). `DELETE /clients/{id}/force` deletes one added by mistake: refused (409) with leads,
+  vehicles, reminders or messages; the client's notifications are deleted too. Services, sub-services, loss reasons and
   templates are deleted only while unused, else `is_active = false`: old records must keep them. Statuses have no `is_active`.
 - The welcome message sets `clients.welcome_sent_at`; a second one is refused.
 - `admin_notifications.dedupe_key` is unique, so the scheduled check never repeats a notification.
@@ -152,11 +182,11 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 
 ## WhatsApp message rules (built)
 Checked in `WhatsAppService->checkMessage`, the same when WhatsApp opens (`prepare`) and when the message is saved.
-- The template decides the rules, by `message_templates.system_key` (welcome, follow_up), never by its name or by a
+- The template decides the rules, by `message_templates.system_key` (welcome, follow_up, reminder), never by its name or by a
   `purpose` from the client. The admin can rename and edit a fixed template, but not delete it. Every other template has
   no key and no special rule.
 - Welcome: with or without a lead, once per client. Only the fixed template counts: a text the admin typed never does.
-- Follow-up: once per client a day.
+- Follow-up: once per client a day. Reminder: the same, counted separately.
 - Every template except the welcome needs a lead (`lead_id`; a deal is chosen through its lead).
 - A message can be about an open lead or an active deal (`Lead::openOrWithActiveDeal`, `Deal::active`: not cancelled, not
   expired). Lost leads and cancelled or expired deals are refused. `GET /whatsapp-messages/leads?client_id=` lists the
@@ -166,7 +196,7 @@ Checked in `WhatsAppService->checkMessage`, the same when WhatsApp opens (`prepa
 - A placeholder without a value is refused, so a client never receives "{service}".
 
 ## Seeders
-- `DatabaseSeeder` runs what every installation needs, also `MessageTemplateSeeder` (the two fixed templates). In a database
+- `DatabaseSeeder` runs what every installation needs, also `MessageTemplateSeeder` (the three fixed templates). In a database
   from before the keys it gives the key to the existing template instead of adding a second one.
 - `DemoDataSeeder` is sample data: 20 clients with a year of leads, deals, reminders and messages. Run alone with
   `php artisan db:seed --class=DemoDataSeeder`. It skips clients it already added and refuses to run in production.
@@ -177,8 +207,12 @@ Do not change these features without asking. Added to them, with permission:
   clients `search`, `include_archived`, `follow_up_due`; vehicles `search`, `client_id`; reminders `search`, `client_id`,
   `state` (pending, overdue, done); templates `search`, `purpose`, `system_key`, `is_active`; messages `search`, `client_id`, `purpose`.
 - `GET /clients/{id}` also has `vehicles_count`, `reminders_count` and `whatsapp_messages_count`, for the tabs.
-- The login limit, 5 attempts per minute (`throttle:login`, `config/rate_limits.php`).
-- Input limits equal to the database columns.
+- The login limits: 5 attempts from one address and 10 for one email from all addresses together.
+- Profile page: `PATCH /auth/profile` and `PATCH /auth/password` (asks for the current password; the other devices are logged
+  out). The password rule is `Password::defaults()` in `AppServiceProvider`: 8 to 72 characters, nothing else, because this is
+  a demo. No forgotten password feature. For a real client: a stronger rule and a reset by email.
+- `DatabaseSeeder` adds the test admin only outside production.
+- Input limits equal to the database columns. Long texts: notes and templates 2000 characters, sent messages 4000.
 - A vehicle that a lead uses cannot be deleted (409). A plate (letter + number) is registered only once (409).
 - A client only takes a client status (422).
 - Two expiry alerts per deal, `AdminNotificationService::DEAL_EXPIRY_ALERT_DAYS`. A deal that is already closer than 7
@@ -192,5 +226,5 @@ Rules the finished features must follow:
   30 and 7 days before `expires_at`. It never sends a message or saves one as sent. `dedupe_key` stops repeats.
 - A row in `whatsapp_messages` means the admin confirmed the message was sent, with `lead_id` when sent from a lead. The
   admin can undo it: delete the row (and clear `clients.welcome_sent_at` for a welcome). Then the lead can be deleted again.
-- Welcome once per client, a follow-up once per day, only active templates. Blocked (by `system_key`, not by name) and
+- Welcome once per client, a follow-up and a reminder once per day each, only active templates. Blocked (by `system_key`, not by name) and
   archived clients get no messages, new reminders or notifications.

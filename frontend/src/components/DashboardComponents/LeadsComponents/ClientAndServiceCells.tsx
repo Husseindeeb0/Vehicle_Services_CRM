@@ -9,7 +9,7 @@ export default function ClientAndServiceCells({ record }: { record: ClientAndSer
   return (
     <>
       <td className="max-w-64 px-4 py-3 wrap-break-word">
-        <Link to={`/clients/${client.client_id}`} className="font-semibold text-blue-600 hover:underline">
+        <Link to={`/reports/clients?client=${client.client_id}`} className="font-semibold text-blue-600 hover:underline">
           {client.full_name}
         </Link>
         <p className="mt-0.5 text-xs text-muted">{client.phone}</p>

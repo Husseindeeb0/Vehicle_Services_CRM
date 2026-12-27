@@ -17,7 +17,8 @@ class PrepareWhatsAppMessageRequest extends FormRequest
             'client_id' => ['required', 'integer', 'exists:clients,client_id'],
             'message_template_id' => ['nullable', 'integer', 'exists:message_templates,message_template_id'],
             'lead_id' => ['nullable', 'integer', 'exists:leads,lead_id'],
-            'body' => ['nullable', 'string'],
+            // Longer than a template (2000), because the filled-in names make the text longer.
+            'body' => ['nullable', 'string', 'max:4000'],
         ];
     }
 }

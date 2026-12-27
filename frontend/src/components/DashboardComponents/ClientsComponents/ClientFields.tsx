@@ -46,10 +46,11 @@ export default function ClientFields({ form, errors, statuses, statusId, onChang
         </FormField>
         <FormField label="Follow-up Date" error={errors.follow_up_date}>
           <Input type="date" value={form.follow_up_date} onChange={(event) => set({ follow_up_date: event.target.value })} />
+          <span className="mt-1 block text-sm text-muted">The next day you want to contact this client. You get a notification on that day. Nothing is sent to the client.</span>
         </FormField>
       </div>
       <FormField label="Notes" error={errors.notes}>
-        <Textarea value={form.notes} onChange={(event) => set({ notes: event.target.value })} />
+        <Textarea maxLength={2000} value={form.notes} onChange={(event) => set({ notes: event.target.value })} />
       </FormField>
     </>
   )
