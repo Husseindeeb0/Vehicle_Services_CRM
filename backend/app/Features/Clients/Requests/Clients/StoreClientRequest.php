@@ -8,6 +8,8 @@ use Illuminate\Validation\Rule;
 
 class StoreClientRequest extends FormRequest
 {
+    use ValidatesClientVehicles;
+
     public function authorize(): bool
     {
         return true;
@@ -23,6 +25,7 @@ class StoreClientRequest extends FormRequest
             'status_id' => ['required', 'integer', Rule::exists('statuses', 'status_id')->where('type', StatusType::Client->value)],
             'follow_up_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            ...$this->vehicleRules(),
         ];
     }
 }

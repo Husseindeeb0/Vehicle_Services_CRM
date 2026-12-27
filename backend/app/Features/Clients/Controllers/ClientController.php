@@ -39,8 +39,7 @@ class ClientController
     public function show(Client $client): JsonResponse
     {
         return response()->json([
-            // The counts are for the numbers on the tabs: each tab loads its own list only when it is opened.
-            'data' => $client->load(['status', 'vehicles', 'reminders'])->loadCount(['vehicles', 'reminders', 'whatsappMessages']),
+            'data' => $client->load(['status', 'vehicles']),
         ], 200);
     }
 

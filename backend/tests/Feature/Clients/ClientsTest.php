@@ -53,6 +53,10 @@ class ClientsTest extends TestCase
             $this->patchJson("/api/vehicles/{$vehicle->vehicle_id}", [$field => str_repeat('1', $max)])->assertOk();
             $this->patchJson("/api/vehicles/{$vehicle->vehicle_id}", [$field => str_repeat('1', $max + 1)])->assertJsonValidationErrors($field);
             $this->postJson('/api/vehicles', [$field => str_repeat('1', $max + 1)])->assertJsonValidationErrors($field);
+            // The same limits inside the client's form.
+            $inForm = ['vehicles' => [['plate_number' => '1', $field => str_repeat('1', $max + 1)]]];
+            $this->postJson('/api/clients', $inForm)->assertJsonValidationErrors("vehicles.0.{$field}");
+            $this->patchJson("/api/clients/{$client->client_id}", $inForm)->assertJsonValidationErrors("vehicles.0.{$field}");
         }
         $this->postJson('/api/reminders', ['title' => str_repeat('1', 151)])->assertJsonValidationErrors('title');
         $this->postJson('/api/message-templates', ['name' => str_repeat('1', 101)])->assertJsonValidationErrors('name');
@@ -87,7 +91,7 @@ class ClientsTest extends TestCase
         ]);
 
         $this->deleteJson("/api/vehicles/{$vehicle->vehicle_id}")->assertStatus(409)
-            ->assertJsonPath('message', 'This vehicle is used by 1 lead, so it cannot be deleted.');
+            ->assertJsonPath('message', 'The vehicle "1234" is used by 1 lead, so it cannot be deleted.');
         $this->assertModelExists($vehicle);
 
         $lead->delete();
@@ -142,14 +146,76 @@ class ClientsTest extends TestCase
         $this->getJson('/api/clients?include_archived=true')->assertJsonPath('meta.total', 5);
     }
 
-    public function test_one_client_comes_with_the_numbers_for_its_tabs(): void
+    public function test_a_client_is_added_together_with_their_vehicles(): void
+    {
+        $form = ['full_name' => 'Maya', 'phone' => '1', 'status_id' => $this->getStatusId('client')];
+
+        $this->postJson('/api/clients', [...$form, 'vehicles' => [['plate_code' => 'B', 'plate_number' => '1001', 'make' => 'Kia'], ['plate_number' => '1002']]])
+            ->assertCreated()->assertJsonCount(2, 'data.vehicles')->assertJsonPath('data.vehicles.0.make', 'Kia');
+
+        // A refused vehicle also refuses its client: nothing is saved halfway.
+        $this->postJson('/api/clients', [...$form, 'full_name' => 'Omar', 'vehicles' => [['plate_number' => '2001'], ['plate_code' => 'B', 'plate_number' => '1001']]])
+            ->assertStatus(409)->assertJsonPath('message', 'The plate "B 1001" is already registered for "Maya".');
+        $this->postJson('/api/clients', [...$form, 'vehicles' => [['make' => 'Kia']]])
+            ->assertJsonPath('errors', ['vehicles.0.plate_number' => ['The plate number field is required.']]);
+        $this->assertDatabaseCount('clients', 1);
+        $this->assertDatabaseCount('vehicles', 2);
+    }
+
+    public function test_the_sent_vehicles_are_the_whole_new_list(): void
+    {
+        $client = $this->addClient();
+        $url = "/api/clients/{$client->client_id}";
+        $edited = Vehicle::create(['client_id' => $client->client_id, 'plate_code' => 'B', 'plate_number' => '1001', 'color' => 'Red']);
+        $removed = Vehicle::create(['client_id' => $client->client_id, 'plate_number' => '1002']);
+
+        // Not sent: nothing changes.
+        $this->patchJson($url, ['full_name' => 'Ali Haddad'])->assertOk()->assertJsonCount(2, 'data.vehicles');
+
+        // One is edited (its color was not sent, so it stays), one is left out, and its plate is free for the new one.
+        $this->patchJson($url, ['vehicles' => [['vehicle_id' => $edited->vehicle_id, 'plate_code' => 'M', 'plate_number' => '1001'], ['plate_number' => '1002', 'make' => 'Kia']]])
+            ->assertOk()->assertJsonCount(2, 'data.vehicles');
+        $this->assertSame(['M', 'Red'], [$edited->fresh()->plate_code, $edited->fresh()->color]);
+        $this->assertModelMissing($removed);
+        $this->assertDatabaseHas('vehicles', ['client_id' => $client->client_id, 'plate_number' => '1002', 'make' => 'Kia']);
+
+        $this->patchJson($url, ['vehicles' => []])->assertOk()->assertJsonCount(0, 'data.vehicles');
+        $this->assertDatabaseCount('vehicles', 0);
+    }
+
+    public function test_the_vehicles_of_the_form_follow_the_same_rules_as_a_single_vehicle(): void
+    {
+        $client = $this->addClient();
+        $url = "/api/clients/{$client->client_id}";
+        $vehicle = Vehicle::create(['client_id' => $client->client_id, 'plate_number' => '1001']);
+        $other = Vehicle::create(['client_id' => $this->addClient(['full_name' => 'Sara'])->client_id, 'plate_number' => '5005']);
+        $own = ['vehicle_id' => $vehicle->vehicle_id, 'plate_number' => '1001'];
+
+        // A plate without a letter too: the database's unique index does not see those.
+        $this->patchJson($url, ['full_name' => 'Changed', 'vehicles' => [$own, ['plate_number' => '5005']]])
+            ->assertStatus(409)->assertJsonPath('message', 'The plate "5005" is already registered for "Sara".');
+        $this->patchJson($url, ['vehicles' => [$own, ['plate_number' => '7'], ['plate_number' => '7']]])->assertStatus(409);
+
+        // Another client's vehicle can be neither changed nor taken.
+        $this->patchJson($url, ['vehicles' => [['vehicle_id' => $other->vehicle_id, 'plate_number' => '9']]])->assertJsonValidationErrors('vehicles.0.vehicle_id');
+
+        Lead::create(['client_id' => $client->client_id, 'vehicle_id' => $vehicle->vehicle_id, 'service_id' => Service::create(['name' => 'Insurance'])->service_id, 'status_id' => $this->getStatusId('lead')]);
+        $this->patchJson($url, ['full_name' => 'Changed', 'vehicles' => []])
+            ->assertStatus(409)->assertJsonPath('message', 'The vehicle "1001" is used by 1 lead, so it cannot be deleted.');
+
+        // Every refusal also undid the other changes of the form.
+        $this->assertSame('Ali', $client->fresh()->full_name);
+        $this->assertSame(['1001', '5005'], Vehicle::query()->orderBy('vehicle_id')->pluck('plate_number')->all());
+    }
+
+    public function test_one_client_comes_with_their_status_and_vehicles_only(): void
     {
         $client = $this->addClient();
         Vehicle::create(['client_id' => $client->client_id, 'plate_number' => '1234']);
 
         $this->getJson("/api/clients/{$client->client_id}")->assertOk()
-            ->assertJsonPath('data.vehicles_count', 1)
-            ->assertJsonPath('data.reminders_count', 0)
-            ->assertJsonPath('data.whatsapp_messages_count', 0);
+            ->assertJsonPath('data.status.status_id', $client->status_id)
+            ->assertJsonCount(1, 'data.vehicles')
+            ->assertJsonMissingPath('data.reminders');
     }
 }

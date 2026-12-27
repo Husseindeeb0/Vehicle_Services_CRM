@@ -16,8 +16,6 @@ interface ReminderFormModalProps {
   open: boolean
   /** null = add, a reminder = edit it. */
   reminder: Reminder | null
-  /** Set on a client's own page. Left out: the admin chooses the client of a new reminder. */
-  client?: Client
   onClose: () => void
 }
 
@@ -29,8 +27,8 @@ export default function ReminderFormModal({ open, ...props }: ReminderFormModalP
   )
 }
 
-function ReminderFormBody({ reminder, client: fixedClient, onClose }: Omit<ReminderFormModalProps, 'open'>) {
-  const [client, setClient] = useState<Client | null>(fixedClient ?? null)
+function ReminderFormBody({ reminder, onClose }: Omit<ReminderFormModalProps, 'open'>) {
+  const [client, setClient] = useState<Client | null>(null)
   const [form, setForm] = useState({ title: reminder?.title ?? '', remind_at: toDateTimeLocal(reminder?.remind_at), note: reminder?.note ?? '' })
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -63,7 +61,7 @@ function ReminderFormBody({ reminder, client: fixedClient, onClose }: Omit<Remin
   return (
     <form onSubmit={handleSubmit}>
       <FormError message={errorMessage} />
-      {!reminder && !fixedClient && (
+      {!reminder && (
         <FormField label="Client *" error={fieldErrors.client_id} isGroup>
           <ClientSelect value={client} onChange={setClient} />
         </FormField>

@@ -15,15 +15,6 @@ export interface Vehicle {
   notes?: string | null
 }
 
-export interface ClientReminderSummary {
-  reminder_id: number
-  client_id: number
-  title: string
-  note?: string | null
-  remind_at: string
-  done_at?: string | null
-}
-
 export interface Client {
   client_id: number
   full_name: string
@@ -37,17 +28,25 @@ export interface Client {
   notes?: string | null
   status?: Status | null
   vehicles?: Vehicle[]
-  reminders?: ClientReminderSummary[]
-  /** Only from getClient. */
-  vehicles_count?: number
-  reminders_count?: number
-  whatsapp_messages_count?: number
 }
 
 export interface ClientsQuery extends PageQuery {
   include_archived?: boolean
   /** Only clients whose follow-up date is today or earlier. */
   follow_up_due?: boolean
+}
+
+/** A vehicle inside the client's form. */
+export interface ClientVehiclePayload {
+  /** null = a new one. */
+  vehicle_id: number | null
+  plate_code: string | null
+  plate_number: string
+  make: string | null
+  model: string | null
+  year: number | null
+  color: string | null
+  notes: string | null
 }
 
 export interface StoreClientPayload {
@@ -58,23 +57,11 @@ export interface StoreClientPayload {
   status_id: number
   follow_up_date?: string | null
   notes?: string | null
-}
-
-export interface ClientVehiclePayload {
-  vehicle_id?: number
-  plate_code?: string | null
-  plate_number: string
-  make?: string | null
-  model?: string | null
-  year?: number | null
-  color?: string | null
-  notes?: string | null
-}
-
-export type UpdateClientPayload = Partial<StoreClientPayload> & {
-  client_id: number
   vehicles?: ClientVehiclePayload[]
 }
+
+/** Only the fields sent change. vehicles is the whole new list: the ones left out are removed. */
+export type UpdateClientPayload = Partial<StoreClientPayload> & { client_id: number }
 
 export const clientApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -102,7 +89,7 @@ export const clientApi = api.injectEndpoints({
         headers: { 'Idempotency-Key': idempotency_key },
         body,
       }),
-      invalidatesTags: ['Client'],
+      invalidatesTags: ['Client', 'Vehicle'],
     }),
 
     updateClient: builder.mutation<{ message: string; data: Client }, UpdateClientPayload>({
@@ -114,6 +101,7 @@ export const clientApi = api.injectEndpoints({
       invalidatesTags: (_result, _error, { client_id }) => [
         'Client',
         { type: 'Client', id: client_id },
+        'Vehicle',
       ],
     }),
 

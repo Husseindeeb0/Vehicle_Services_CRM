@@ -40,7 +40,7 @@ export default function RemindersList() {
       </div>
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText="No reminders match your filter." layout="cards">
-        {(reminders) => reminders.map((reminder) => <ReminderCard key={reminder.reminder_id} reminder={reminder} showClient onEdit={() => setEditing(reminder)} />)}
+        {(reminders) => reminders.map((reminder) => <ReminderCard key={reminder.reminder_id} reminder={reminder} onEdit={() => setEditing(reminder)} />)}
       </PagedList>
       <ReminderFormModal open={editing !== null} reminder={editing} onClose={() => setEditing(null)} />
     </section>

@@ -2,9 +2,11 @@
 
 namespace App\Features\Clients\Services;
 
+use App\Features\Clients\Models\Client;
 use App\Features\Clients\Models\Vehicle;
 use App\Shared\Pagination\PaginationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 class VehicleService
@@ -53,6 +55,32 @@ class VehicleService
     }
 
     /**
+     * Makes the client's vehicles match the list: removes the missing ones, edits those with an ID and adds the others.
+     * Refused by the same rules as a single vehicle. The caller must run it in a transaction.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    public function saveVehicles(Client $client, array $items): void
+    {
+        $existing = $client->vehicles()->get()->keyBy('vehicle_id');
+
+        // 1. Remove first, so the plate of a removed vehicle is free for another one.
+        foreach ($existing->except(array_filter(array_column($items, 'vehicle_id'))) as $vehicle) {
+            $this->delete($vehicle);
+        }
+
+        // 2. Edit the ones with an ID, add the others.
+        foreach ($items as $item) {
+            $values = Arr::except($item, 'vehicle_id');
+            if (isset($item['vehicle_id'])) {
+                $this->update($existing[$item['vehicle_id']], $values);
+            } else {
+                $this->create([...$values, 'client_id' => $client->client_id]);
+            }
+        }
+    }
+
+    /**
      * Deletes a vehicle. Refused while a lead is for it.
      */
     public function delete(Vehicle $vehicle): void
@@ -60,7 +88,8 @@ class VehicleService
         // Leads must keep the vehicle they were for. This also covers deals, because every deal has a lead.
         $leads = $vehicle->leads()->count();
         if ($leads > 0) {
-            abort(409, "This vehicle is used by {$leads} ".Str::plural('lead', $leads).', so it cannot be deleted.');
+            $plate = $this->formatPlate($vehicle->plate_code, $vehicle->plate_number);
+            abort(409, "The vehicle \"{$plate}\" is used by {$leads} ".Str::plural('lead', $leads).', so it cannot be deleted.');
         }
 
         $vehicle->delete();
@@ -80,8 +109,16 @@ class VehicleService
             ->first();
 
         if ($existing) {
-            $plate = trim("{$plateCode} {$plateNumber}");
+            $plate = $this->formatPlate($plateCode, $plateNumber);
             abort(409, "The plate \"{$plate}\" is already registered for \"{$existing->client->full_name}\".");
         }
+    }
+
+    /**
+     * "B 123456". The letter is optional.
+     */
+    private function formatPlate(?string $plateCode, string $plateNumber): string
+    {
+        return trim("{$plateCode} {$plateNumber}");
     }
 }

@@ -38,7 +38,7 @@ export default function MessagesList() {
       </div>
 
       <PagedList data={data} error={error} isFetching={isFetching} onPageChange={setPage} emptyText={isFiltered ? 'No messages found.' : 'No WhatsApp messages logged yet.'} layout="cards">
-        {(messages) => messages.map((message) => <MessageCard key={message.whatsapp_message_id} message={message} showClient />)}
+        {(messages) => messages.map((message) => <MessageCard key={message.whatsapp_message_id} message={message} />)}
       </PagedList>
     </section>
   )

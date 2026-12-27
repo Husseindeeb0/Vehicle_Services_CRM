@@ -93,10 +93,18 @@ class DealReportService
      */
     public function createExcelFile(DealReportFilters $filters): string
     {
+        return $this->excelService->createFile([$this->getExcelSheet($filters)]);
+    }
+
+    /**
+     * All matching deals as one sheet. The client report has the same sheet, for the deals of one client.
+     */
+    public function getExcelSheet(DealReportFilters $filters): ExcelSheet
+    {
         // Read in groups of 500 while the file is written, newest first, so many deals do not fill the memory.
         $deals = $this->filter($filters)->with(self::RELATIONS)->lazyByIdDesc(500, 'deal_id');
 
-        return $this->excelService->createFile([new ExcelSheet('Deals', self::EXCEL_COLUMNS, $deals->map($this->getExcelRow(...)))]);
+        return new ExcelSheet('Deals', self::EXCEL_COLUMNS, $deals->map($this->getExcelRow(...)));
     }
 
     /**

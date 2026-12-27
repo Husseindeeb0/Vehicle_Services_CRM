@@ -26,7 +26,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('clients', ClientController::class)->middlewareFor('store', 'idempotent');
     Route::delete('clients/{client}/force', [ClientController::class, 'forceDelete']);
     Route::apiResource('vehicles', VehicleController::class)->middlewareFor('store', 'idempotent');
-    Route::apiResource('reminders', ReminderController::class)->middlewareFor('store', 'idempotent');
+    Route::apiResource('reminders', ReminderController::class)->middlewareFor(
+        'store',
+        'idempotent',
+    );
     Route::patch('reminders/{reminder}/done', [ReminderController::class, 'markAsDone']);
 
     Route::prefix('notifications')->group(function () {
@@ -36,12 +39,20 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/{notification}/read', [AdminNotificationController::class, 'markAsRead']);
     });
 
-    Route::apiResource('message-templates', MessageTemplateController::class)->middlewareFor('store', 'idempotent');
+    Route::apiResource('message-templates', MessageTemplateController::class)->middlewareFor(
+        'store',
+        'idempotent',
+    );
     Route::get('whatsapp-messages', [WhatsAppMessageController::class, 'index']);
     Route::get('whatsapp-messages/leads', [WhatsAppMessageController::class, 'leads']);
     Route::post('whatsapp-messages/prepare', [WhatsAppMessageController::class, 'prepare']);
-    Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store'])->middleware('idempotent');
-    Route::delete('whatsapp-messages/{whatsappMessage}', [WhatsAppMessageController::class, 'destroy']);
+    Route::post('whatsapp-messages', [WhatsAppMessageController::class, 'store'])->middleware(
+        'idempotent',
+    );
+    Route::delete('whatsapp-messages/{whatsappMessage}', [
+        WhatsAppMessageController::class,
+        'destroy',
+    ]);
 });
 
 // The features that have their own routes.php: Statuses, ServiceCatalog, LossReasons, Leads and Deals.

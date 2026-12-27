@@ -8,14 +8,8 @@ import { confirmAction, showError } from '../../../helpers/alerts'
 import Button from '../../common/Button'
 import { buttonClass } from '../../../helpers/buttonClass'
 
-interface MessageCardProps {
-  message: WhatsAppMessage
-  /** False on the client's own page. */
-  showClient: boolean
-}
-
 /** A message the admin confirmed as sent. */
-export default function MessageCard({ message, showClient }: MessageCardProps) {
+export default function MessageCard({ message }: { message: WhatsAppMessage }) {
   const [undoMessage] = useUndoWhatsAppMessageMutation()
   const clientName = message.client?.full_name ?? `Client #${message.client_id}`
 
@@ -40,15 +34,9 @@ export default function MessageCard({ message, showClient }: MessageCardProps) {
     <article className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line bg-surface px-4.5 py-4">
       <div className="flex min-w-55 flex-1 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          {showClient && (
-<<<<<<< HEAD
-            <Link to={`/reports/clients?client_id=${message.client_id}`} className="font-semibold text-blue-600 hover:underline">
-=======
-            <Link to={`/reports/clients?client=${message.client_id}`} className="font-semibold text-blue-600 hover:underline">
->>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
-              {clientName}
-            </Link>
-          )}
+          <Link to={`/reports/clients?client=${message.client_id}`} className="font-semibold text-blue-600 hover:underline">
+            {clientName}
+          </Link>
           <span>To: {message.phone}</span>
           {message.template && <span>• Template: {message.template.name}</span>}
           {message.created_at && <span>• {formatDateTime(message.created_at)}</span>}

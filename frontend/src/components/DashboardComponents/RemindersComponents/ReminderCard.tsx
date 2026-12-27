@@ -10,12 +10,10 @@ import Button from '../../common/Button'
 
 interface ReminderCardProps {
   reminder: Reminder
-  /** False on the client's own page. */
-  showClient: boolean
   onEdit: () => void
 }
 
-export default function ReminderCard({ reminder, showClient, onEdit }: ReminderCardProps) {
+export default function ReminderCard({ reminder, onEdit }: ReminderCardProps) {
   const [now] = useState(() => Date.now())
   const [markDone, { isLoading: isMarking }] = useMarkReminderDoneMutation()
   const [deleteReminder] = useDeleteReminderMutation()
@@ -55,14 +53,12 @@ export default function ReminderCard({ reminder, showClient, onEdit }: ReminderC
           <Badge tone={isDone ? 'green' : isOverdue ? 'red' : 'amber'}>{isDone ? 'Done' : isOverdue ? 'Overdue' : 'Pending'}</Badge>
         </div>
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          {showClient && (
-            <span>
-              Client:{' '}
-              <Link to={`/reports/clients?client=${reminder.client_id}`} className="font-semibold text-blue-600 hover:underline">
-                {reminder.client?.full_name ?? `Client #${reminder.client_id}`}
-              </Link>
-            </span>
-          )}
+          <span>
+            Client:{' '}
+            <Link to={`/reports/clients?client=${reminder.client_id}`} className="font-semibold text-blue-600 hover:underline">
+              {reminder.client?.full_name ?? `Client #${reminder.client_id}`}
+            </Link>
+          </span>
           <span>Remind at: {formatDateTime(reminder.remind_at)}</span>
           {isDone && <span>• Done: {formatDateTime(reminder.done_at)}</span>}
         </p>

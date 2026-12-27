@@ -1,5 +1,4 @@
-import { formatLocalDay } from '../helpers/dates'
-import { saveFile } from '../helpers/files'
+import { downloadExcel } from '../helpers/files'
 import { api } from '../store'
 import type { ServicesReport, ServicesReportQuery } from '../types/reportTypes'
 import type { ItemResponse } from '../types/sharedTypes'
@@ -17,15 +16,7 @@ export const servicesReportApi = api.injectEndpoints({
       query: (params) => ({
         url: 'reports/services/export',
         params,
-        responseHandler: async (response) => {
-          // An error is JSON with a message, not a file.
-          if (!response.ok) {
-            return response.json()
-          }
-          saveFile(await response.blob(), `services-report-${formatLocalDay(new Date().toISOString())}.xlsx`)
-
-          return null
-        },
+        responseHandler: downloadExcel('services-report'),
       }),
     }),
   }),

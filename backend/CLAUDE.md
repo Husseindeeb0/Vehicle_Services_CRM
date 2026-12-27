@@ -169,9 +169,12 @@ Every refusal is a 409 whose message tells the admin the reason and what to do i
 - The money is called revenue, never profit: the system does not know what a service costs the office.
 - Its Excel file has three sheets. First, because Excel opens on it, one row for each service in each period, with its clients
   and reasons in one cell. Then every deal or lead with its client and reason, and last the totals.
-- Client report: one client at a time, on the screen only. Its deals and leads come from `GET /deals` and `GET /leads` with
-  `client_id`; `GET /reports/clients/{client}/services` counts all leads and deals of each service in the database, never
-  from the rows of an open page.
+- Client report: all clients (`GET /clients`, not archived), or one with their deals and leads (`GET /deals` and `GET /leads`
+  with `client_id`). `GET /reports/clients/{client}/services` counts all leads and deals of each service in the database,
+  never from the rows of an open page.
+- Its Excel files: `GET /reports/clients/export` (`search`, the same query as the list: `ClientService->filter`) and
+  `GET /reports/clients/{client}/export`, with a sheet each for the client, vehicles, deals, leads and services.
+- Excel files are always made by the backend, never in the browser, which knows only one page.
 - `GET /reports/deals`, `/summary` and `/export` take the same filters and start from the same query
   (`DealReportService->filter`), so the screen, the totals and the file always agree.
 - `date_type` says which date `date_from` and `date_to` are about: deal (converted, the default), expiry or invoice. Both
@@ -206,7 +209,10 @@ Do not change these features without asking. Added to them, with permission:
 - The shared pagination, and the filters the pages need because one page of a list no longer holds everything:
   clients `search`, `include_archived`, `follow_up_due`; vehicles `search`, `client_id`; reminders `search`, `client_id`,
   `state` (pending, overdue, done); templates `search`, `purpose`, `system_key`, `is_active`; messages `search`, `client_id`, `purpose`.
-- `GET /clients/{id}` also has `vehicles_count`, `reminders_count` and `whatsapp_messages_count`, for the tabs.
+- There is no client details page: a client's name opens the client report (`/reports/clients?client=5`).
+- Vehicles are saved inside their client's form, one request for everything. A sent `vehicles` is the whole new list: with an
+  ID = edit, without = add, left out = remove. Not sent = unchanged. `VehicleService->saveVehicles` uses the same rules as
+  the vehicle endpoints, and a refused vehicle also undoes the changes to the client.
 - The login limits: 5 attempts from one address and 10 for one email from all addresses together.
 - Profile page: `PATCH /auth/profile` and `PATCH /auth/password` (asks for the current password; the other devices are logged
   out). The password rule is `Password::defaults()` in `AppServiceProvider`: 8 to 72 characters, nothing else, because this is

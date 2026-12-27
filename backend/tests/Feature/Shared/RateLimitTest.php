@@ -64,7 +64,7 @@ class RateLimitTest extends TestCase
 
         $this->get('/api/reports/deals/export')->assertOk();
         $this->get('/api/reports/services/export')->assertOk();
-        $this->getJson('/api/reports/deals/export')->assertTooManyRequests()->assertJsonStructure(['message', 'retry_after']);
+        $this->getJson('/api/reports/clients/export')->assertTooManyRequests()->assertJsonStructure(['message', 'retry_after']);
 
         // The report itself still opens.
         $this->getJson('/api/reports/deals')->assertOk();

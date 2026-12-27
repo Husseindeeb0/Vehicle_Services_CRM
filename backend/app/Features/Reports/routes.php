@@ -5,7 +5,11 @@ use App\Features\Reports\Controllers\DealReportController;
 use App\Features\Reports\Controllers\ServiceReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->get('reports/clients/{client}/services', [ClientReportController::class, 'services']);
+Route::middleware('auth:sanctum')->prefix('reports/clients')->group(function () {
+    Route::get('export', [ClientReportController::class, 'exportAll'])->middleware('throttle:exports');
+    Route::get('{client}/services', [ClientReportController::class, 'services']);
+    Route::get('{client}/export', [ClientReportController::class, 'export'])->middleware('throttle:exports');
+});
 
 Route::middleware('auth:sanctum')->prefix('reports/services')->group(function () {
     Route::get('/', [ServiceReportController::class, 'index']);

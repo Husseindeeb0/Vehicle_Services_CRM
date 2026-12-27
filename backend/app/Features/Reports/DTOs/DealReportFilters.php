@@ -12,13 +12,13 @@ use Carbon\CarbonImmutable;
 final readonly class DealReportFilters
 {
     public function __construct(
-        public DealDateType $dateType,
-        public ?CarbonImmutable $dateFrom,
-        public ?CarbonImmutable $dateTo,
-        public ?int $clientId,
-        public ?int $serviceId,
-        public ?int $statusId,
-        public ?bool $isInvoiceSent,
+        public DealDateType $dateType = DealDateType::Deal,
+        public ?CarbonImmutable $dateFrom = null,
+        public ?CarbonImmutable $dateTo = null,
+        public ?int $clientId = null,
+        public ?int $serviceId = null,
+        public ?int $statusId = null,
+        public ?bool $isInvoiceSent = null,
     ) {}
 
     public static function fromRequest(DealReportRequest $request): self

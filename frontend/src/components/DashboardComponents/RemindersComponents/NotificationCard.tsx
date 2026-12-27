@@ -46,7 +46,7 @@ export default function NotificationCard({ notification, onWhatsApp }: Notificat
         <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
             Client:{' '}
-            <Link to={`/reports/clients?client_id=${notification.client_id}`} className="font-semibold text-blue-600 hover:underline">
+            <Link to={`/reports/clients?client=${notification.client_id}`} className="font-semibold text-blue-600 hover:underline">
               {notification.client?.full_name ?? `Client #${notification.client_id}`}
             </Link>
           </span>

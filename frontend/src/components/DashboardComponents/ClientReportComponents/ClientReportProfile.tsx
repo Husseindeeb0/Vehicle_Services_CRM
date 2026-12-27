@@ -1,10 +1,5 @@
 import { Car } from 'lucide-react'
-<<<<<<< HEAD
-import { useGetClientQuery, type Client } from '../../../clients/clientApi'
-=======
-import { Link } from 'react-router-dom'
 import type { Client } from '../../../clients/clientApi'
->>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
 import { formatDay } from '../../../helpers/dates'
 import { formatPlate } from '../../../helpers/vehicles'
 import Badge from '../../common/Badge'
@@ -18,9 +13,7 @@ export default function ClientReportProfile({ client }: { client: Client }) {
           <h2 className="text-lg font-bold text-ink">{client.full_name}</h2>
           <p className="text-xs text-muted">Personal Data &amp; Vehicles</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge tone="blue">{client.status?.name ?? `Status #${client.status_id}`}</Badge>
-        </div>
+        <Badge tone="blue">{client.status?.name ?? `Status #${client.status_id}`}</Badge>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -42,6 +35,12 @@ export default function ClientReportProfile({ client }: { client: Client }) {
             {client.follow_up_date ? formatDay(client.follow_up_date) : '—'}
           </p>
         </div>
+        {client.notes && (
+          <div className="sm:col-span-2 lg:col-span-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Notes</p>
+            <p className="text-sm font-medium break-words whitespace-pre-wrap text-ink">{client.notes}</p>
+          </div>
+        )}
       </div>
 
       <div className="mt-4 border-t border-line pt-3">
@@ -56,8 +55,10 @@ export default function ClientReportProfile({ client }: { client: Client }) {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-slate-50 px-3 py-1 text-xs font-medium text-ink"
               >
                 <strong>{formatPlate(v)}</strong>
-                {(v.make || v.model) && (
-                  <span className="text-muted">• {[v.make, v.model].filter(Boolean).join(' ')}</span>
+                {(v.make || v.model || v.year || v.color) && (
+                  <span className="text-muted">
+                    • {[v.make, v.model, v.year, v.color].filter(Boolean).join(' ')}
+                  </span>
                 )}
               </span>
             ))}
