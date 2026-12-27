@@ -28,22 +28,12 @@ export default function App() {
         <Routes>
           <Route path="login" element={<Login />} />
 
-<<<<<<< HEAD
-        <Route element={<MainLayout />}>
-          <Route index element={<Navigate to="/clients" replace />} />
-          <Route path="clients" element={<Clients />} />
-          <Route path="leads" element={<Leads />} />
-          <Route path="deals" element={<Deals />} />
-          <Route path="reminders" element={<Reminders />} />
-=======
           <Route element={<MainLayout />}>
             <Route index element={<Navigate to="/clients" replace />} />
             <Route path="clients" element={<Clients />} />
-            <Route path="clients/:clientId" element={<ClientDetails />} />
             <Route path="leads" element={<Leads />} />
             <Route path="deals" element={<Deals />} />
             <Route path="reminders" element={<Reminders />} />
->>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
 
             <Route path="reports">
               <Route path="clients" element={<Reports />} />
