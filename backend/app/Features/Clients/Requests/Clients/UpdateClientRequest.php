@@ -23,6 +23,15 @@ class UpdateClientRequest extends FormRequest
             'status_id' => ['sometimes', 'integer', Rule::exists('statuses', 'status_id')->where('type', StatusType::Client->value)],
             'follow_up_date' => ['nullable', 'date'],
             'notes' => ['nullable', 'string'],
+            'vehicles' => ['sometimes', 'array'],
+            'vehicles.*.vehicle_id' => ['nullable', 'integer', Rule::exists('vehicles', 'vehicle_id')->where('client_id', $this->route('client')->client_id)],
+            'vehicles.*.plate_code' => ['nullable', 'string', 'max:10'],
+            'vehicles.*.plate_number' => ['required', 'string', 'max:20'],
+            'vehicles.*.make' => ['nullable', 'string', 'max:50'],
+            'vehicles.*.model' => ['nullable', 'string', 'max:50'],
+            'vehicles.*.year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'vehicles.*.color' => ['nullable', 'string', 'max:30'],
+            'vehicles.*.notes' => ['nullable', 'string'],
         ];
     }
 }

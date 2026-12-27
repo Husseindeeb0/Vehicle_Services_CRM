@@ -8,7 +8,6 @@ import Loader from './components/common/Loader'
 const Login = lazy(() => import('./pages/Login'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const Clients = lazy(() => import('./pages/Dashboard/Clients'))
-const ClientDetails = lazy(() => import('./pages/Dashboard/ClientDetails'))
 const Leads = lazy(() => import('./pages/Dashboard/Leads'))
 const Deals = lazy(() => import('./pages/Dashboard/Deals'))
 const DealsReport = lazy(() => import('./pages/Dashboard/DealsReport'))
@@ -29,7 +28,6 @@ export default function App() {
         <Route element={<MainLayout />}>
           <Route index element={<Navigate to="/clients" replace />} />
           <Route path="clients" element={<Clients />} />
-          <Route path="clients/:clientId" element={<ClientDetails />} />
           <Route path="leads" element={<Leads />} />
           <Route path="deals" element={<Deals />} />
           <Route path="reminders" element={<Reminders />} />

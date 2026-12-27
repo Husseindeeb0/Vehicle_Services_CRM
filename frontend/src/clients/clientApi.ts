@@ -60,7 +60,21 @@ export interface StoreClientPayload {
   notes?: string | null
 }
 
-export type UpdateClientPayload = Partial<StoreClientPayload> & { client_id: number }
+export interface ClientVehiclePayload {
+  vehicle_id?: number
+  plate_code?: string | null
+  plate_number: string
+  make?: string | null
+  model?: string | null
+  year?: number | null
+  color?: string | null
+  notes?: string | null
+}
+
+export type UpdateClientPayload = Partial<StoreClientPayload> & {
+  client_id: number
+  vehicles?: ClientVehiclePayload[]
+}
 
 export const clientApi = api.injectEndpoints({
   endpoints: (builder) => ({

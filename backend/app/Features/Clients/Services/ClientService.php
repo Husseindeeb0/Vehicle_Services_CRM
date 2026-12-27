@@ -5,6 +5,8 @@ namespace App\Features\Clients\Services;
 use App\Features\Clients\Models\Client;
 use App\Shared\Pagination\PaginationService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class ClientService
 {
@@ -48,9 +50,33 @@ class ClientService
 
     public function update(Client $client, array $data): Client
     {
-        $client->update($data);
+        return DB::transaction(function () use ($client, $data) {
+            $hasVehicles = array_key_exists('vehicles', $data);
+            $vehicles = $data['vehicles'] ?? [];
+            $clientData = Arr::except($data, ['vehicles']);
 
-        return $client->fresh(['status', 'vehicles']);
+            $client->update($clientData);
+
+            if ($hasVehicles) {
+                $keptIds = [];
+                foreach ($vehicles as $vehicleData) {
+                    $vehicleId = $vehicleData['vehicle_id'] ?? null;
+                    $payload = Arr::except($vehicleData, ['vehicle_id']);
+
+                    if ($vehicleId) {
+                        $client->vehicles()->where('vehicle_id', $vehicleId)->update($payload);
+                        $keptIds[] = $vehicleId;
+                    } else {
+                        $created = $client->vehicles()->create($payload);
+                        $keptIds[] = $created->vehicle_id;
+                    }
+                }
+
+                $client->vehicles()->whereNotIn('vehicle_id', $keptIds)->delete();
+            }
+
+            return $client->fresh(['status', 'vehicles']);
+        });
     }
 
     public function archive(Client $client): Client

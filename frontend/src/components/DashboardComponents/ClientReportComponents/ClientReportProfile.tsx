@@ -1,5 +1,4 @@
 import { Car } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { useGetClientQuery, type Client } from '../../../clients/clientApi'
 import { formatDay } from '../../../helpers/dates'
 import { formatPlate } from '../../../helpers/vehicles'
@@ -20,12 +19,6 @@ export default function ClientReportProfile({ client: chosenClient }: { client: 
         </div>
         <div className="flex items-center gap-2">
           <Badge tone="blue">{client.status?.name ?? `Status #${client.status_id}`}</Badge>
-          <Link
-            to={`/clients/${client.client_id}`}
-            className="text-xs font-semibold text-blue-600 hover:underline"
-          >
-            Open Profile →
-          </Link>
         </div>
       </div>
 
