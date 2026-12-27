@@ -1,10 +1,5 @@
 import { Car } from 'lucide-react'
-<<<<<<< HEAD
-import { useGetClientQuery, type Client } from '../../../clients/clientApi'
-=======
-import { Link } from 'react-router-dom'
 import type { Client } from '../../../clients/clientApi'
->>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
 import { formatDay } from '../../../helpers/dates'
 import { formatPlate } from '../../../helpers/vehicles'
 import Badge from '../../common/Badge'

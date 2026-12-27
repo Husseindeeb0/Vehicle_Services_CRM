@@ -107,12 +107,8 @@ function ClientFormBody({ client, onClose }: Omit<ClientFormModalProps, 'open'>)
           vehicles: vehiclePayloads,
         }).unwrap()
       } else {
-<<<<<<< HEAD
         const hasVehicle = Object.values(vehicleForm).some((value) => value.trim() !== '')
-        const newClient = savedClient ?? (await createClient(getClientPayload(form, statusId)).unwrap()).data
-=======
         const newClient = savedClient ?? (await createClient({ idempotency_key: clientKey, ...getClientPayload(form, statusId) }).unwrap()).data
->>>>>>> f8df31f1f9a4f0096708a7fb93832edc7ad8a938
         setSavedClient(newClient)
         if (hasVehicle) {
           await createVehicle({ idempotency_key: vehicleKey, ...getVehiclePayload(newClient.client_id, vehicleForm) }).unwrap()
